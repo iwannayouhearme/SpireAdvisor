@@ -140,6 +140,17 @@ public sealed class UiText
 先古之民|Ancient|古代人|고대인|Ancião|Ancien
 未知|Unknown|不明|미지|Incógnita|Inconnu
 可消费商店|Affordable shops: |購入可：|구매 가능: |Lojas acessíveis: |Boutiques abordables :
+建议购买|Buy|購入候補|구매 추천|Comprar|Acheter
+暂无可购项|No eligible items|購入候補なし|구매 가능 항목 없음|Sem opções disponíveis|Aucun achat possible
+金币不足|Not enough gold|ゴールド不足|골드 부족|Ouro insuficiente|Or insuffisant
+建议存钱|Save gold|温存推奨|골드 절약|Guardar ouro|Économiser
+后续折扣|Future discounts|今後の割引|추후 할인|Descontos futuros|Réductions futures
+持续收益|Long-term value|継続効果|지속 효과|Valor a longo prazo|Gain durable
+药水储备|Potion reserve|ポーション確保|포션 비축|Reserva de poções|Réserve de potions
+精简牌组|Thin deck|デッキ圧縮|덱 압축|Enxugar baralho|Alléger le deck
+预算|Budget|予算|예산|Orçamento|Budget
+合计|Total|合計|합계|Total|Total
+余额|Left|残金|잔액|Saldo|Reste
 商店|Shop|商店|상점|Loja|Boutique
 购物|Purchases: |購入：|구매: |Compras: |Achats :
 人次||回|회||

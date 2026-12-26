@@ -160,6 +160,13 @@ public static class CardCatalog
         _ => false
     };
 
+    internal static bool SupportsOwned(string relic, CardSpec c, Card card, Run run)
+    {
+        var cost = c.Cost - (card.Upgraded && c.Upgrade=="cost" ? 1 : 0);
+        return c.Payoffs.Any(key=>Supplies(relic,key)) ||
+            Benefits(relic,c,run,card.Upgraded ? c.Enhanced : c.Base,cost,true,card.Upgraded);
+    }
+
     internal static bool Supplies(string relic, string key) =>
         RelicSources.GetValueOrDefault(relic)==key ||
         key=="充能球流" && relic is "CRACKED_CORE" or "INFUSED_CORE" or "SYMBIOTIC_VIRUS";

@@ -27,6 +27,10 @@ internal sealed class Hud
     CardModel[] cards = [];
     bool remove, skip, enabled = true, panel, failed;
     bool mapping;
+    ShopPlan? shopping;
+    bool shopError;
+    ulong retryShop;
+    bool inShop;
     int route;
     string? target;
     ulong nextPoll;
@@ -118,9 +122,22 @@ internal sealed class Hud
         if (state == null || state.Players.Count == 0) { canvas.Hide(); return; }
         var multi = state.Players.Count > 1;
         var player = multi ? state.Players.FirstOrDefault(p => p.NetId == LocalContext.NetId) : state.Players[0];
-        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel);
-        if (!canvas.Visible || player == null) { signature = ""; return; }
         var now = Time.GetTicksMsec();
+        // A merchant switching screens or restocking must not disable the rest of the HUD.
+        MegaCrit.Sts2.Core.Nodes.Screens.Shops.NMerchantInventory? merchant = null;
+        if (enabled && !mapping && !selecting && player != null && now>=retryShop)
+        {
+            try { merchant = ShopView.Open(); }
+            catch (Exception ex) { ShopFailed(ex,now); }
+        }
+        if (inShop != (merchant!=null))
+        {
+            inShop=merchant!=null;
+            shopping=null;
+            signature="";
+        }
+        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel || merchant!=null);
+        if (!canvas.Visible || player == null) { signature = ""; return; }
         if (Press(Key.F8) && mapping && routes.Length > 0) route = (route+1) % routes.Length;
         if (Press(Key.F7) && snapshot != null)
         {
@@ -146,6 +163,33 @@ internal sealed class Hud
                     p.Creature.CurrentHp, p.Creature.MaxHp)).ToArray();
             var key = $"{state.CurrentMapCoord}/{state.TotalFloor}/{mapping}/{selecting}/{player.NetId}/"
                 + (mapping ? string.Join("|", state.Players.OrderBy(p=>p.NetId).Select(Fingerprint)) : Fingerprint(player));
+            if (merchant!=null)
+            {
+                try
+                {
+                    var inventory = ShopView.Read(merchant,state,player);
+                    if (inventory!=null)
+                    {
+                        key += inventory.Key;
+                        if (key!=signature)
+                        {
+                            var current = Snapshot.Capture(state,player,inventory.CardSlots.Values.ToArray(),inventory.Removable,false,true,target);
+                            shopping = inventory.Plan(current);
+                            snapshot = current;
+                            analysis = new Advisor(current.Rules).Analyze(current.Run.Deck,current.Run.Relics);
+                            routes = [];
+                            advice = [];
+                            signature = key;
+                            shopError = false;
+                            Plugin.Log($"Shop offers={inventory.Offers.Length} budget={shopping.Budget} total={shopping.Total} left={shopping.Balance}");
+                        }
+                        canvas.QueueRedraw();
+                        return;
+                    }
+                    shopping=null;
+                }
+                catch (Exception ex) { ShopFailed(ex,now); }
+            }
             if (key != signature)
             {
                 snapshot = Snapshot.Capture(state, player, selecting && !remove ? cards : [], selecting && remove ? cards : [],
@@ -196,6 +240,42 @@ internal sealed class Hud
         canvas.QueueRedraw();
     }
 
+    void ShopFailed(Exception ex, ulong now)
+    {
+        shopping=null;
+        signature="";
+        retryShop=now+1500;
+        if (!shopError) Plugin.Log("Shop preview unavailable: "+ex);
+        shopError=true;
+    }
+
+    void DrawShop(ShopPlan plan, Vector2 size)
+    {
+        var header = $"{ui["商店"]} · {ui[plan.Reason]}    {ui["预算"]} {plan.Budget}    {ui["合计"]} {plan.Total}    {ui["余额"]} {plan.Balance}";
+        Badge(new(size.X/2,110),header,Gold,20);
+        string Label(ShopChoice item)
+        {
+            string name = item.Remove is { } card ? $"{ui["删牌"]} {card.Name}" : item.Offer.Name;
+            return $"{name} {item.Offer.Price} · {ui.Format(item.Reason)}";
+        }
+        // Keep the full list available without drawing over the shop's card slots.
+        if (plan.Items.Length>0)
+        {
+            var first = string.Join("    /    ",plan.Items.Take(3).Select(Label));
+            if (plan.Items.Length>3) first += $"   +{plan.Items.Length-3}   F9 {ui["详情"]}";
+            Badge(new(size.X/2,154),first,Mint,17);
+        }
+        if (panel)
+        {
+            int y=204;
+            foreach (var item in plan.Items)
+            {
+                Badge(new(210,y),Label(item),Mint,16,400);
+                y+=34;
+            }
+        }
+    }
+
     string Factor(Advice item) => item.Highlight.Length == 0 ? "" :
         $"{ui["主要因素"]} · {ui.Format(item.Highlight)}";
 
@@ -230,6 +310,11 @@ internal sealed class Hud
             var mate = teammates[i];
             Badge(new(size.X-158, 206+i*38), $"{mate.Label}   {ui["生命"]} {mate.Hp}/{mate.Max}",
                 mate.Hp*3 <= mate.Max ? new Color("ff9287") : Mint, 17, 300);
+        }
+        if (shopping!=null)
+        {
+            DrawShop(shopping,size);
+            return;
         }
         if (mapping && routes.Length > 0)
         {
