@@ -13,7 +13,7 @@ using GNode = Godot.Node;
 
 namespace SpireAdvisor;
 
-internal sealed class Hud
+internal sealed partial class Hud
 {
     readonly Node2D canvas = new() { Name = "SpireAdvisor", TopLevel = true };
     (string Label, int Hp, int Max)[] teammates = [];
@@ -55,6 +55,7 @@ internal sealed class Hud
 
     public void Attach(NRun run)
     {
+        LoadPrefs();
         run.CallDeferred(GNode.MethodName.AddChild, canvas);
         canvas.Draw += () => Guard(Draw);
         var tree = run.GetTree();
@@ -123,8 +124,9 @@ internal sealed class Hud
     {
         if (!canvas.IsInsideTree()) return;
         if (Blocked()) { canvas.Hide(); return; }
-        if (Press(Key.F6)) { enabled = !enabled; signature = ""; }
-        if (Press(Key.F9)) panel = !panel;
+        if (Menu()) return;
+        if (Press(Hot(0))) { enabled = !enabled; signature = ""; }
+        if (Press(Hot(3))) panel = !panel;
         var map = NMapScreen.Instance;
         mapping = Visible(map) && map.IsOpen;
         var selecting = Visible(screen) && !mapping;
@@ -133,6 +135,7 @@ internal sealed class Hud
         var multi = state.Players.Count > 1;
         var player = multi ? state.Players.FirstOrDefault(p => p.NetId == LocalContext.NetId) : state.Players[0];
         var now = Time.GetTicksMsec();
+        if(player!=null) Track(state,player,now);
         // A merchant switching screens or restocking must not disable the rest of the HUD.
         MegaCrit.Sts2.Core.Nodes.Screens.Shops.NMerchantInventory? merchant = null;
         if (enabled && !mapping && !selecting && player != null && now>=retryShop)
@@ -167,7 +170,7 @@ internal sealed class Hud
             signature="";
         }
         bool active=false;
-        if (enabled && player!=null && !mapping && !selecting && !inShop && !atCamp && foreground==null && now>=retryBattle)
+        if (prefs.Show[0] && enabled && player!=null && !mapping && !selecting && !inShop && !atCamp && foreground==null && now>=retryBattle)
         {
             try { active=BattleView.Active(player); }
             catch (Exception ex) { BattleFailed(ex,now); }
@@ -181,8 +184,8 @@ internal sealed class Hud
         }
         canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel || merchant!=null || atCamp || foreground!=null || fighting);
         if (!canvas.Visible || player == null) { signature = ""; return; }
-        if (Press(Key.F8) && mapping && routes.Length > 0) route = (route+1) % routes.Length;
-        if (Press(Key.F7) && snapshot != null)
+        if (Press(Hot(2)) && mapping && routes.Length > 0) route = (route+1) % routes.Length;
+        if (Press(Hot(1)) && snapshot != null)
         {
             var names = snapshot.Rules.Cards.Values.SelectMany(p=>p.Builds.Keys).Distinct().Order().ToList();
             var i = target == null ? 0 : names.IndexOf(target)+1;
@@ -210,7 +213,8 @@ internal sealed class Hud
             {
                 try
                 {
-                    var current=BattleView.Read(player);
+                    var current=BattleView.Read(player) with {Style=prefs.Style};
+                    handPlayer=player;
                     key+="/battle/"+System.Text.Json.JsonSerializer.Serialize(current);
                     if (key!=signature)
                     {
@@ -317,6 +321,8 @@ internal sealed class Hud
                     advice = engine.Pick(snapshot.Run,out var readiness);
                     var gaps = string.Join("/",readiness.Gaps.Select(k=>ui[k]));
                     var upcoming = readiness.Boss > 0 ? ui["临近首领"] : readiness.Elite > 0 ? ui["临近精英"] : "";
+                    if(prefs.Record && advice.Length>0) predicted[state.TotalFloor]=advice[0].Id=="skip"?"↷":
+                        snapshot.Run.Rewards.FirstOrDefault(c=>c.Id==advice[0].Id)?.Type??advice[0].Name;
                     var candidate = advice.FirstOrDefault(a=>a.Id!="skip");
                     var why = candidate == null ? "" : Factor(candidate);
                     if (candidate != null && advice[0].Id=="skip")
@@ -365,6 +371,7 @@ internal sealed class Hud
         signature="";
     }
 
+    Player? handPlayer;
     void DrawBattle(BattleTurn current,BattlePlan plan,Vector2 size)
     {
         string Move(BattleMove m)
@@ -383,9 +390,31 @@ internal sealed class Hud
         var summary=$"{ui["预计伤害"]} {damage}   {ui["格挡值"]} {plan.Block}   {ui["来袭"]} {incoming}   {ui["预计生命"]} {hp}   {ui["能量"]} {current.Energy}→{plan.Energy}";
         if (current.Stars>0) summary+=$"   {ui["星星"]} {current.Stars}→{plan.Stars}";
         if (plan.Lethal.Length>0) summary+=$"   {ui["单牌斩杀"]} "+string.Join("/",plan.Lethal.Select(i=>current.Enemies[i].Name));
+        if (plan.Combo is {Length:>0}) summary+=$"   {ui["组合斩杀预估"]} "+string.Join("/",plan.Combo.Select(i=>current.Enemies[i].Name));
         if (plan.Steps.Any(m=>m.Stop || m.Random)) summary+="   · "+ui["结算后重算"];
         Badge(new(size.X/2,151),summary,plan.RemainingHp==0 ? new Color("ff9287") : Mint,17);
+        var hand=MegaCrit.Sts2.Core.Nodes.Combat.NPlayerHand.Instance;
+        var cardsNow=handPlayer?.PlayerCombatState?.Hand.Cards;
+        if (GodotObject.IsInstanceValid(hand) && cardsNow!=null)
+        for(int i=0;i<plan.Steps.Length;i++)
+        {
+            var m=plan.Steps[i];
+            if (m.Slot>cardsNow.Count || hand!.GetCardHolder(cardsNow[m.Slot-1]) is not NHandCardHolder h || !Visible(h.CardNode)) continue;
+            var c=h.CardNode;
+            var pos=c.GetGlobalTransformWithCanvas()*new Vector2(c.Size.X/2,0);
+            Badge(pos-new Vector2(0,12),$"{i+1}"+(m.Target>=0?$" → {current.Enemies[m.Target].Name}":""),Gold,15,164);
+        }
+        string reason=plan.Lethal.Length>0 || plan.Combo?.Length>0 ? "优先击倒" :
+            plan.Steps.Any(m=>m.Ally.Length>0) ? "队友支援" :
+            plan.Steps.Any(m=>m.Block>0) ? "降低失血" : "优先输出";
+        string note=plan.Steps.Length>0 ? ui[reason] : "";
+        if (current.Potion!="" && plan.RemainingHp is int hpLeft && hpLeft<current.Hp && hpLeft<=current.Hp/2)
+            note+="  · "+ui["考虑使用"]+" "+current.Potion;
+        int focus=Battle.Focus(current);
+        if(focus>=0 && plan.Steps.Any(m=>m.Target==focus)) note+="  · "+ui["建议集火"]+" "+current.Enemies[focus].Name;
+        if (note!="") Badge(new(size.X/2,190),note,Mint,16);
         if (!panel) return;
+        if (current.Effects!="") Badge(new(size.X/2,228),current.Effects,Mint,15);
         int y=197;
         foreach (var foe in current.Enemies)
         {
@@ -411,7 +440,7 @@ internal sealed class Hud
         string header=recommend ? $"{ui["优先考虑"]} · {Title(best)}" : ui["谨慎选择"];
         if (!panel && choices.Any(x=>x.Unsafe)) header+=$"   ·   {ui["致命风险"]} "+
             string.Join(" / ",choices.Where(x=>x.Unsafe).Select(Title));
-        Badge(new(size.X/2,110),$"{header}    F9 {ui["详情"]}",Gold,19);
+        Badge(new(size.X/2,110),$"{header}    F{prefs.Keys[3]} {ui["详情"]}",Gold,19);
         int y=151;
         foreach (var x in choices.OrderBy(c=>panel ? c.Index : 0).Take(panel ? choices.Length : 1))
         {
@@ -443,7 +472,7 @@ internal sealed class Hud
             var delta=pick.Changes.Length==0 ? ui["查看升级预览"] :
                 string.Join("  ",pick.Changes.Select(d=>$"{ui[d.Label]} {d.Before}→{d.After}").Distinct());
             var line=string.Join("  ·  ",new[]{$"#{++n} {pick.Name}",delta,ui[pick.Build],ui.Format(pick.Reason),
-                n==1 ? $"F9 {ui["详情"]}" : ""}.Where(s=>s.Length>0));
+                n==1 ? $"F{prefs.Keys[3]} {ui["详情"]}" : ""}.Where(s=>s.Length>0));
             Badge(new(size.X/2,153+(n-1)*36),line,Mint,16,
                 n>1 && teammates.Length>0 ? Math.Max(160,size.X-650) : size.X-16);
         }
@@ -471,7 +500,7 @@ internal sealed class Hud
         if (plan.Items.Length>0)
         {
             var first = string.Join("    /    ",plan.Items.Take(3).Select(Label));
-            if (plan.Items.Length>3) first += $"   +{plan.Items.Length-3}   F9 {ui["详情"]}";
+            if (plan.Items.Length>3) first += $"   +{plan.Items.Length-3}   F{prefs.Keys[3]} {ui["详情"]}";
             Badge(new(size.X/2,154),first,Mint,17);
         }
         if (panel)
@@ -493,6 +522,12 @@ internal sealed class Hud
     void Badge(Vector2 center, string text, Color color, int size = 18, float maxWidth = 0)
     {
         var bounds = canvas.GetViewportRect().Size;
+        if (!settings && !review)
+        {
+            size+=prefs.Font;
+            center.Y+=prefs.Offset;
+            color=new Color(color,prefs.Opacity/100f);
+        }
         var width = font.GetStringSize(text, fontSize:size).X + 24;
         float limit = maxWidth>0 ? Math.Min(maxWidth,bounds.X-12) : bounds.X-12;
         if (width > limit)
@@ -504,7 +539,7 @@ internal sealed class Hud
         var top = new Vector2(Mathf.Clamp(center.X-width/2, 4, Math.Max(4,bounds.X-width-4)),
             Mathf.Clamp(center.Y-size/2-6, 4, bounds.Y-size-18));
         var rect = new Rect2(top, new Vector2(width, size+14));
-        canvas.DrawRect(rect, Ink);
+        canvas.DrawRect(rect, settings || review ? Ink : new Color(Ink,prefs.Opacity/100f));
         canvas.DrawRect(rect, new Color(color, 0.6f), false, 1);
         canvas.DrawString(font, top + new Vector2(12, size+4), text, width:width-24, fontSize:size, modulate:color);
     }
@@ -512,8 +547,9 @@ internal sealed class Hud
     void Draw()
     {
         var size = canvas.GetViewportRect().Size;
+        if(settings || review){DrawMenu(size);return;}
         var top = new Vector2(size.X/2, 110);
-        for (int i=0; i<teammates.Length; i++)
+        for (int i=0; prefs.Show[7] && i<teammates.Length; i++)
         {
             var mate = teammates[i];
             Badge(new(size.X-158, 206+i*38), $"{mate.Label}   {ui["生命"]} {mate.Hp}/{mate.Max}",
@@ -521,25 +557,27 @@ internal sealed class Hud
         }
         if (battle!=null && turn!=null)
         {
-            DrawBattle(turn,battle,size);
+            try { DrawBattle(turn,battle,size); }
+            catch(Exception ex){ BattleFailed(ex,Time.GetTicksMsec()); }
             return;
         }
         if (snapshot == null || analysis == null) return;
         if (choices.Length>0 && Visible(choiceScreen))
         {
-            DrawChoices(size);
+            if(prefs.Show[6]) DrawChoices(size);
             return;
         }
         if (camp!=null)
         {
-            DrawCamp(camp,snapshot.Run,size);
+            if(prefs.Show[5]) DrawCamp(camp,snapshot.Run,size);
             return;
         }
         if (shopping!=null)
         {
-            DrawShop(shopping,size);
+            if(prefs.Show[4]) DrawShop(shopping,size);
             return;
         }
+        if (mapping && !prefs.Show[1] || !mapping && Visible(screen) && !prefs.Show[remove?3:2]) return;
         if (mapping && routes.Length > 0)
         {
             var path = routes[route];
@@ -558,7 +596,7 @@ internal sealed class Hud
                 prev = pos;
             }
             var scope = teammates.Length > 0 ? ui["团队"]+" " : "";
-            Badge(top, $"F8  {scope}{ui.Format(path.Mode)}  ·  {ui.Format(path.Reason)}", Mint);
+            Badge(top, $"F{prefs.Keys[2]}  {scope}{ui.Format(path.Mode)}  ·  {ui.Format(path.Reason)}", Mint);
         }
         else if (!mapping && Visible(screen) && advice.Length > 0)
         {
@@ -601,7 +639,7 @@ internal sealed class Hud
         if (panel || (!mapping && Visible(screen)))
         {
             var builds = string.Join("  ",analysis.Builds.OrderByDescending(p=>p.Value).Take(3).Select(p=>$"{ui[p.Key]} {p.Value}%"));
-            Badge(new(size.X/2,size.Y-32), $"{ui["当前流派"]} · {(builds==""?ui["尚未成型"]:builds)}   F7 {ui["目标"]} {ui[target??"自动"]}   F9 {ui["详情"]}   F6 {ui["隐藏"]}", Mint);
+            Badge(new(size.X/2,size.Y-32), $"{ui["当前流派"]} · {(builds==""?ui["尚未成型"]:builds)}   F{prefs.Keys[1]} {ui["目标"]} {ui[target??"自动"]}   F{prefs.Keys[3]} {ui["详情"]}   F{prefs.Keys[0]} {ui["隐藏"]}", Mint);
         }
         if (panel)
         {

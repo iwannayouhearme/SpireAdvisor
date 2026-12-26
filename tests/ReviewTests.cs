@@ -1,0 +1,69 @@
+using Xunit;
+namespace SpireAdvisor.Tests;
+public class ReviewTests
+{
+    static Session Run(string key,bool? win)=>new(key,1,"Silent","Poison",[],win);
+    [Fact] public void ReloadReplacesWithoutReopening()
+    {
+        var next=Journal.Merge([Run("1",null)],Run("1",true));
+        Assert.True(Assert.Single(Journal.Merge(next,Run("1",null))).Won);
+    }
+    [Fact] public void UnfinishedNotCounted()
+    {
+        var rows=Journal.Rates([Run("1",true),Run("2",false),Run("3",null),Run("4",false) with {Build="Other"}]);
+        Assert.Equal(new WinRate("Silent","Poison",2,1,1),rows[0]);
+        Assert.Equal(2,rows.Length);
+    }
+    [Fact] public void KeysStayUnique()
+    {
+        var p=new Preferences();
+        for(int i=0;i<50;i++){p.Rotate(i%4,i<25?1:-1);Assert.True(p.Valid());}
+        Assert.False(p.Record);
+        p.Keys[0]=p.Keys[1];Assert.False(p.Valid());
+    }
+    [Fact] public void SaveClearAndReadBack()
+    {
+        string dir=Directory.CreateTempSubdirectory().FullName;
+        string file=Path.Combine(dir,"history.json");
+        try
+        {
+            Journal.Save(file,new[]{Run("1",true) with {Floors=[new(1,[],["A"],["B"],5,Skip:true)]}});
+            Assert.True(Assert.Single(Journal.Read(file,Array.Empty<Session>())).Floors[0].Skip);
+            Journal.Save(file,Array.Empty<Session>());
+            Assert.Empty(Journal.Read(file,new[]{Run("1",true)}));
+        }
+        finally {File.Delete(file); Directory.Delete(dir);}
+    }
+    [Fact] public void ComboRequiresPredictableHits()
+    {
+        var a=new BattleMove(1,"Strike",1,0,[6],0,Direct:true);
+        var t=new BattleTurn(20,0,2,0,[new("A",10,2,3)],[a,a with {Slot=2}]);
+        Assert.Equal(0,Assert.Single(Battle.Plan(t).Combo!));
+        Assert.Empty(Battle.Plan(t with {Enemies=[new("A",10,2,3,false)]}).Combo!);
+        Assert.Empty(Battle.Plan(t with {Moves=[a,a with {Slot=2,Random=true}]}).Combo!);
+    }
+    [Fact] public void EndBlockOnlyWhenUnblocked()
+    {
+        var t=new BattleTurn(20,0,1,0,[new("A",30,0,10)],
+            [new(1,"Defend",1,0,[0],Block:5)],EndBlock:6);
+        var p=Battle.Plan(t);
+        Assert.Empty(p.Steps);
+        Assert.Equal(16,p.RemainingHp);
+        Assert.Equal(7,Battle.Plan(t with {Block=2}).Block);
+    }
+    [Fact] public void TeamFocusPrioritizesThreatPerEffectiveHp()
+    {
+        var t=new BattleTurn(20,0,1,0,[new("A",20,20,10),new("B",10,0,7)],
+            [new(1,"Strike",1,0,[6,0],0),new(1,"Strike",1,0,[0,6],1)],Team:true);
+        Assert.Equal(1,Assert.Single(Battle.Plan(t).Steps).Target);
+        Assert.Equal(-1,Battle.Focus(t with {Team=false}));
+        Assert.Equal(0,Battle.Focus(t with {Enemies=[t.Enemies[0],t.Enemies[1] with {Poison=10}]}));
+    }
+    [Fact] public void StyleChangesRisk()
+    {
+        var t=new BattleTurn(20,0,1,0,[new("A",30,0,5)],
+            [new(1,"Strike",1,0,[6],0),new(2,"Defend",1,0,[0],Block:5)]);
+        Assert.Equal(1,Assert.Single(Battle.Plan(t with {Style=1}).Steps).Slot);
+        Assert.Equal(2,Assert.Single(Battle.Plan(t with {Style=-1}).Steps).Slot);
+    }
+}

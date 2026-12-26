@@ -22,6 +22,35 @@ public sealed class UiText
 
     // zh | en | ja | ko | pt | fr
     const string Rows = """
+建议集火|Focus fire|集中攻撃|집중 공격|Concentrar ataques|Cible prioritaire
+设置|Settings|設定|설정|Configurações|Réglages
+复盘|Run review|振り返り|기록 보기|Histórico|Bilan
+地图提示|Map hints|マップ案内|지도 안내|Dicas do mapa|Conseils de carte
+拿牌提示|Card picks|カード選択|카드 선택|Escolha de cartas|Choix de cartes
+事件与遗物|Events and relics|イベントとレリック|이벤트 및 유물|Eventos e relíquias|Événements et reliques
+队友血量|Ally HP|味方のHP|아군 체력|PV dos aliados|PV des alliés
+战斗策略|Combat style|戦闘方針|전투 전략|Estilo de combate|Style de combat
+字号|Font size|文字サイズ|글자 크기|Tamanho da fonte|Taille du texte
+透明度|Opacity|不透明度|불투명도|Opacidade|Opacité
+垂直偏移|Vertical offset|縦位置|수직 위치|Deslocamento vertical|Décalage vertical
+记录对局|Record runs|プレイを記録|기록 저장|Registrar partidas|Enregistrer les parties
+清空复盘|Clear history|履歴を消去|기록 삭제|Limpar histórico|Effacer le bilan
+恢复默认|Reset settings|初期設定|기본값 복원|Restaurar padrões|Réinitialiser
+再次确认|Press F5 again|再度F5|F5 다시 누르기|F5 novamente|Encore F5
+未完成|Unfinished|未完了|미완료|Incompletas|En cours
+胜利|Victory|勝利|승리|Vitória|Victoire
+失败|Defeat|敗北|패배|Derrota|Défaite
+胜率|Win rate|勝率|승률|Taxa de vitória|Taux de victoire
+未选|Not taken|未選択|미선택|Não escolhida|Non choisie
+推荐记录|Suggested|推奨|추천|Sugestão|Suggestion
+失血|Damage taken|被ダメージ|피해량|Dano sofrido|Dégâts subis
+平均失血最高|Highest mean damage taken|平均被ダメージ最大|평균 피해 최대|Maior dano médio recebido|Dégâts moyens subis les plus élevés
+组合斩杀预估|Estimated combo kill|連続撃破予測|연계 처치 예상|Abate em sequência previsto|Élimination en combo estimée
+优先击倒|Finish target|撃破優先|처치 우선|Finalizar alvo|Achever la cible
+队友支援|Support ally|味方支援|아군 지원|Apoiar aliado|Aider un allié
+降低失血|Reduce HP loss|被害軽減|피해 감소|Reduzir dano|Limiter les dégâts
+优先输出|Deal damage|攻撃優先|공격 우선|Atacar|Attaquer
+考虑使用|Consider using|使用を検討|사용 고려|Considere usar|Envisager
 成型度|Maturity|完成度|완성도|Maturidade|Maturité
 条件增益|Conditional value|条件付き効果|조건부 효과|Efeito condicional|Effet conditionnel
 多段力量|Strength per hit|多段と筋力|다단 공격과 힘|Força por golpe|Force par coup

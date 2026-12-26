@@ -61,9 +61,13 @@ internal static class BattleView
         var state=self.CombatState!;
         var resources=player.PlayerCombatState!;
         var enemies=state.Enemies.Where(e=>e.IsAlive).ToArray();
+        var steel=player.Relics.FirstOrDefault(r=>r.Id.Entry=="ORICHALCUM");
+        int endBlock=steel!=null && steel.DynamicVars.TryGetValue("Block",out var amount) ? amount.IntValue : 0;
+        bool pen=player.Relics.Any(r=>r.Id.Entry=="PEN_NIB" && r.DisplayAmount>=6);
         var foes=enemies.Select((e,i)=>new Foe(enemies.Length>1 ? $"{i+1}·{e.Name}" : e.Name,
             e.CurrentHp,e.Block,Incoming(e,self),e.Powers.Count==0 && enemies.All(x=>x.Powers.Count==0)
-                && state.Players.Count==1 && self.Powers.Count==0)).ToArray();
+                && !pen && state.Players.Count==1 && self.Powers.Count==0,
+            e.Powers.FirstOrDefault(p=>p.Id.Entry=="POISON_POWER")?.Amount??0)).ToArray();
         var allies=state.Players.Where(p=>p.NetId!=player.NetId && p.Creature.IsAlive).ToArray();
         var moves=new List<BattleMove>();
         int slot=0;
@@ -80,9 +84,11 @@ internal static class BattleView
             bool strike=id is "STRIKE_IRONCLAD" or "STRIKE_SILENT" or "STRIKE_DEFECT" or "STRIKE_REGENT" or "STRIKE_NECROBINDER";
             bool defend=id is "DEFEND_IRONCLAD" or "DEFEND_SILENT" or "DEFEND_DEFECT" or "DEFEND_REGENT" or "DEFEND_NECROBINDER";
             bool random=card.TargetType==TargetType.RandomEnemy || id is "SWORD_BOOMERANG" or "RICOCHET";
-            bool simple=strike || defend || id is "BLUDGEON" or "LEAP" or "SLICE" or "DEFLECT" or
+            bool plain=id is "BURY" or "BYRD_SWOOP" or "DEFILE" or "DEVASTATE" or "GIANT_ROCK" or "REAP" or "SHIV" or "SWIFT_STRIKE" or "ULTIMATE_STRIKE";
+            bool plainBlock=id is "GOOD_INSTINCTS" or "ULTIMATE_DEFEND" or "UNTOUCHABLE";
+            bool simple=plain || plainBlock || strike || defend || id is "BLUDGEON" or "LEAP" or "SLICE" or "DEFLECT" or
                 "IRON_WAVE" or "TWIN_STRIKE" or "DAGGER_SPRAY" or "DASH" or "IMPERVIOUS" or "BACKSTAB" or "ANGER";
-            bool hit=strike || id is "BLUDGEON" or "SLICE" or "IRON_WAVE" or "TWIN_STRIKE" or "DAGGER_SPRAY" or
+            bool hit=plain || strike || id is "BLUDGEON" or "SLICE" or "IRON_WAVE" or "TWIN_STRIKE" or "DAGGER_SPRAY" or
                 "DASH" or "BACKSTAB" or "ANGER" or "BASH" or "NEUTRALIZE" or "POMMEL_STRIKE" or "THUNDERCLAP" or
                 "UPPERCUT" or "SETUP_STRIKE" or "HEMOKINESIS" or "BREAKTHROUGH" or "FEED" or "HEADBUTT" or
                 "RAMPAGE" or "FALLING_STAR" or "SHINING_STRIKE" or "COMET" or "ASTRAL_PULSE" or "CELESTIAL_MIGHT" or
@@ -91,7 +97,7 @@ internal static class BattleView
                 "SUCKER_PUNCH" or "POUNCE" or "PREDATOR" or "CONFLAGRATION" or
                 "FLICK_FLACK" or "SKEWER" or "WHIRLWIND" or "DRAMATIC_ENTRANCE" or "FLASH_OF_STEEL" or
                 "HAND_OF_GREED" or "WROUGHT_IN_WAR" or "BANSHEES_CRY" or "BLIGHT_STRIKE";
-            bool guard=defend || id is "SURVIVOR" or "BACKFLIP" or "CLOAK_AND_DAGGER" or "DASH" or "DEFLECT" or
+            bool guard=plainBlock || defend || id is "SURVIVOR" or "BACKFLIP" or "CLOAK_AND_DAGGER" or "DASH" or "DEFLECT" or
                 "LEG_SWEEP" or "BLUR" or "DODGE_AND_ROLL" or "IRON_WAVE" or "FLAME_BARRIER" or "BLOOD_WALL" or
                 "SHRUG_IT_OFF" or "ARMAMENTS" or "TRUE_GRIT" or "IMPERVIOUS" or "LEAP" or "CHARGE_BATTERY" or
                 "HOLOGRAM" or "GLACIER" or "BOOT_SEQUENCE" or "GENETIC_ALGORITHM" or "DEFY" or "GATHER_LIGHT" or
@@ -125,7 +131,7 @@ internal static class BattleView
                 if (block+aid+utility+extra==0 && damage.All(x=>x==0)) return;
                 bool clean=card.Enchantment==null && card.Affliction==null;
                 moves.Add(new(slot,card.Title,energy,stars,damage,target,block,loss,utility+extra,
-                    !simple || !clean,random,clean && (strike || id is "BLUDGEON" or "SLICE"),
+                    !simple || !clean || pen && card.Type==CardType.Attack,random,clean && (plain || strike || id is "BLUDGEON" or "SLICE"),
                     ally==null ? "" : $"P{state.Players.ToList().IndexOf(ally)+1}·{ally.Character.Title.GetFormattedText()}",aid,ally?.Creature.CurrentHp??0,
                     ally?.Creature.MaxHp??0,true,card.EnergyCost.CostsX));
             }
@@ -153,6 +159,15 @@ internal static class BattleView
                     Add(); break;
             }
         }
-        return new(self.CurrentHp,self.Block,resources.Energy,resources.Stars,foes,moves.ToArray());
+        string potion="";
+        if (player.CanUseOrRemovePotions && foes.Sum(f=>f.Incoming??0)>self.Block)
+        {
+            var block=player.Potions.FirstOrDefault(p=>p!=null && !p.IsQueued && p.Id.Entry=="BLOCK_POTION");
+            if (block!=null) potion=block.Title.GetFormattedText();
+        }
+        string effects=string.Join(" · ",self.Powers.Concat(enemies.SelectMany(e=>e.Powers))
+            .Where(p=>p.Id.Entry is "STRENGTH_POWER" or "DEXTERITY_POWER" or "WEAK_POWER" or "VULNERABLE_POWER" or "POISON_POWER")
+            .Take(5).Select(p=>$"{p.Owner.Name} {p.Title.GetFormattedText()} {p.Amount}"));
+        return new(self.CurrentHp,self.Block,resources.Energy,resources.Stars,foes,moves.ToArray(),Potion:potion,Effects:effects,EndBlock:endBlock,Team:allies.Length>0);
     }
 }

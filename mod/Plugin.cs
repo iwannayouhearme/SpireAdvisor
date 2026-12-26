@@ -22,7 +22,7 @@ public static class Plugin
 
     public static void Initialize()
     {
-        Log($"Initializing 0.9.0 · {CardCatalog.All.Count} profiles");
+        Log($"Initializing 1.0.0 · {CardCatalog.All.Count} profiles");
         Safe(() =>
         {
             new Harmony("iwannayouhearme.SpireAdvisor").PatchAll(typeof(Plugin).Assembly);
@@ -31,6 +31,11 @@ public static class Plugin
     }
 
     internal static Hud? Current;
+    [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Saves.SaveManager),"SaveRunHistory")]
+    static class History
+    {
+        static void Postfix(MegaCrit.Sts2.Core.Runs.RunHistory __0)=>Safe(()=>Current?.Finish(__0));
+    }
 
     [HarmonyPatch(typeof(NRun), "_Ready")]
     static class Start
