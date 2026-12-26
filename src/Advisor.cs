@@ -9,7 +9,7 @@ public class Advisor(Rules rules)
         var cards = deck.ToArray();
         var seen = new Dictionary<string,int>();
         var owned = cards.Select(c=>rules.Cards.GetValueOrDefault(c.Type)?.Spec).OfType<CardSpec>().ToArray();
-        var grants = (relics ?? []).Distinct().Select(r=>CardCatalog.RelicSources.GetValueOrDefault(r)).ToArray();
+        var grants = (relics ?? []).Distinct().ToArray();
         foreach (var c in cards)
         {
             if (!rules.Cards.TryGetValue(c.Type, out var p)) continue;
@@ -24,7 +24,7 @@ public class Advisor(Rules rules)
             {
                 var contribution = p.Spec == null ? weight : prior >= 3 ? 0 : prior > 0 ? weight / 2 : weight;
                 if (p.Spec is { } spec && spec.Has("dependent") && spec.Payoffs.Contains(key)
-                    && !grants.Contains(key) && !cards.Any(other => other.Id != c.Id &&
+                    && !grants.Any(r=>CardCatalog.Supplies(r,key)) && !cards.Any(other => other.Id != c.Id &&
                         rules.Cards.GetValueOrDefault(other.Type)?.Spec?.Supports(key) == true))
                     contribution /= 3;
                 builds[key] = Math.Min(100, builds.GetValueOrDefault(key) + contribution);
@@ -35,7 +35,7 @@ public class Advisor(Rules rules)
         {
             var parts = owned.Where(s=>!s.Basic && (s.Provides.Contains(key) || s.Payoffs.Contains(key))).ToArray();
             if (parts.Length == 0) continue;
-            int sources = owned.Count(s=>s.Supports(key)), relicCount = grants.Count(g=>g==key);
+            int sources = owned.Count(s=>s.Supports(key)), relicCount = grants.Count(r=>CardCatalog.Supplies(r,key));
             int payoffs = parts.Count(s=>s.Payoffs.Contains(key));
             bool ready = parts.Any(s=>s.Payoffs.Contains(key) && sources+relicCount > (s.Supports(key)?1:0));
             bool stalled = !ready && parts.All(s=>s.Has("dependent") && s.Payoffs.Contains(key));
@@ -135,15 +135,26 @@ public class Advisor(Rules rules)
         return options.OrderByDescending(x => x.Score).ThenByDescending(x => x.Id == "skip").ToArray();
     }
 
-    public Advice[] Remove(Run run) => run.Deck.Where(c => run.Removable.Contains(c.Id))
-        .Select(c =>
-        {
-            var remaining = run.Deck.Where(d => d.Id != c.Id).ToArray();
-            var advice = Evaluate(run, c, remaining, true);
-            if (run.UniformDraw is not int n || n <= 0 || n > remaining.Length ||
-                !remaining.Any(d => d.Id == run.KeyCardId)) return advice;
-            var odds = $"，随机抽{n}张命中[{run.KeyCardId}] {100.0*n/run.Deck.Length:0.#}% → {100.0*n/remaining.Length:0.#}%";
-            return advice with { Reason = advice.Reason + odds };
-        })
-        .OrderByDescending(x => x.Score).ToArray();
+    public Advice[] Remove(Run run)
+    {
+        // Compare the same deck in a neutral room, independent of short-term route pressure.
+        run = run with { Map=[] };
+        var before = Readiness.Assess(run,rules,Analyze(run.Deck,run.Relics));
+        return run.Deck.Where(c => run.Removable.Contains(c.Id))
+            .Select(c =>
+            {
+                var remaining = run.Deck.Where(d => d.Id != c.Id).ToArray();
+                var after = Readiness.Assess(run with { Deck=remaining },rules,Analyze(remaining,run.Relics));
+                var advice = Evaluate(run, c, remaining, true) with
+                {
+                    Impact = new(before.Strength,after.Strength,after.Damage-before.Damage,
+                        after.Defense-before.Defense,after.Maturity-before.Maturity)
+                };
+                if (run.UniformDraw is not int n || n <= 0 || n > remaining.Length ||
+                    !remaining.Any(d => d.Id == run.KeyCardId)) return advice;
+                var odds = $"，随机抽{n}张命中[{run.KeyCardId}] {100.0*n/run.Deck.Length:0.#}% → {100.0*n/remaining.Length:0.#}%";
+                return advice with { Reason = advice.Reason + odds };
+            })
+            .OrderByDescending(x => x.Score).ToArray();
+    }
 }

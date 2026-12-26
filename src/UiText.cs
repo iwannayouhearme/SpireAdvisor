@@ -22,6 +22,11 @@ public sealed class UiText
 
     // zh | en | ja | ko | pt | fr
     const string Rows = """
+成型度|Maturity|完成度|완성도|Maturidade|Maturité
+条件增益|Conditional value|条件付き効果|조건부 효과|Efeito condicional|Effet conditionnel
+多段力量|Strength per hit|多段と筋力|다단 공격과 힘|Força por golpe|Force par coup
+差距|Gap|差|차이|Diferença|Écart
+主要因素|Key factor|主な要因|주요 요인|Fator principal|Facteur clé
 即时战力|Combat readiness|即戦力|전투력|Força imediata|Force immédiate
 短板已补齐|Needs covered|弱点なし|약점 없음|Sem lacunas|Besoins couverts
 短板|Needs|不足|부족|Faltas|Besoins

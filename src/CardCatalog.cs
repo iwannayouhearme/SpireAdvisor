@@ -33,7 +33,7 @@ public sealed record CardSpec(string Id, string Pool, int Cost, int Stars, strin
 
     public int Efficiency()
     {
-        if (Cost < 0 || Stars > 0 || Has("dependent") || Has("discount")) return 0;
+        if (Id=="PERFECTED_STRIKE" || Cost < 0 || Stars > 0 || Has("dependent") || Has("discount")) return 0;
         int budget = Cost == 0 ? 4 : 7*Cost;
         int points = Base.Total + Base.Block;
         int delta = points == 0 ? 0 : Math.Clamp(points-budget,-3,6);
@@ -73,9 +73,12 @@ public sealed record CardSpec(string Id, string Pool, int Cost, int Stars, strin
         return new(title ?? Id, value, role, Tags, stats, builds, Spec:this);
     }
 
+    public bool IsStrike => Type=="Attack" && Id.Split('_').Contains("STRIKE");
     public bool Supports(string key) => Provides.Contains(key) || key switch
     {
         "消耗流" => Has("exhaust"),
+        "攻击连打流" => Type=="Attack" && (Cost==0 || !Basic && Cost==1),
+        "打击流" => IsStrike,
         "无色流" => Pool == "Colorless",
         "零费流" => Cost == 0 && Stars == 0,
         _ => false
@@ -106,6 +109,8 @@ public static class CardCatalog
     // A relic that supplies a resource can enable a payoff even with no matching card.
     internal static readonly Dictionary<string,string> RelicSources = new()
     {
+        ["SWORD_OF_JADE"]="力量流", ["TOASTY_MITTENS"]="消耗流",
+        ["TOOLBOX"]="无色流", ["ORANGE_DOUGH"]="无色流",
         ["BRIMSTONE"]="力量流", ["VAJRA"]="力量流", ["NINJA_SCROLL"]="小刀流", ["TWISTED_FUNNEL"]="毒流",
         ["GAMBLING_CHIP"]="弃牌流", ["CRACKED_CORE"]="闪电流", ["DATA_DISK"]="集中流",
         ["SYMBIOTIC_VIRUS"]="黑暗流", ["FENCING_MANUAL"]="锻造流", ["FUNERARY_MASK"]="灵魂流",
@@ -113,15 +118,24 @@ public static class CardCatalog
         ["BIG_HAT"]="虚无流", ["INFUSED_CORE"]="闪电流"
     };
 
-    static bool Benefits(string relic, CardSpec c, Run run, CardNumbers n, int cost, bool removing) => relic switch
+    static bool Benefits(string relic, CardSpec c, Run run, CardNumbers n, int cost, bool removing, bool upgraded) => relic switch
     {
         "SNECKO_SKULL" => c.Provides.Contains("毒流"),
-        "VAJRA" or "BRIMSTONE" => n.Hits > 1 || c.Has("multi"),
+        "MINIATURE_CANNON" => upgraded && c.Type=="Attack",
+        "RUINED_HELMET" => c.Provides.Contains("力量流"),
+        "DAUGHTER_OF_THE_WIND" => c.Provides.Contains("小刀流") || c.Type=="Attack" && cost is 0 or 1,
+        "CLOAK_CLASP" => n.Draw>=2,
+        "PEN_NIB" or "HISTORY_COURSE" => n.Total>=14 && c.Type=="Attack",
+        "MUSIC_BOX" => c.Type=="Attack" && cost is 0 or 1 && !c.Has("hp"),
+        "BRILLIANT_SCARF" => c.Has("cycle") || c.Provides.Contains("小刀流"),
+        "RAZOR_TOOTH" => !upgraded && c.Type!="Power" && !c.Has("exhaust") && c.UpgradeBonus>=9,
+        "RUNIC_PYRAMID" => c.Provides.Contains("弃牌流"),
+        "VAJRA" or "SWORD_OF_JADE" or "BRIMSTONE" => n.Hits > 1 || c.Has("multi"),
         "RED_SKULL" => run.Hp*2 <= run.MaxHp && (n.Hits > 1 || c.Has("multi")),
         "CHEMICAL_X" => c.Cost == -1,
-        "STRIKE_DUMMY" => c.Type=="Attack" && c.Id.Split('_').Contains("STRIKE"),
+        "STRIKE_DUMMY" => c.IsStrike,
         "THE_BOOT" => n.Damage is > 0 and < 5 && n.Hits > 1,
-        "CHARONS_ASHES" or "JOSS_PAPER" => c.Supports("消耗流"),
+        "ENDLESS_APPETITE" or "FORGOTTEN_SOUL" or "CHARONS_ASHES" or "JOSS_PAPER" => c.Supports("消耗流"),
         "BURNING_STICKS" => c.Type=="Skill" && c.Has("exhaust"),
         "LETTER_OPENER" or "TUNING_FORK" => c.Type=="Skill" && cost is 0 or 1,
         "PAPER_KRANE" => c.Provides.Contains("虚弱流"),
@@ -130,9 +144,9 @@ public static class CardCatalog
         "ICE_CREAM" => c.Has("energy") || cost == -1,
         "THE_ABACUS" => c.Has("cycle") || n.Draw >= 2,
         "FRESNEL_LENS" => !removing && c.Has("block"),
-        "PARRYING_SHIELD" or "VAMBRACE" => n.Block >= 10,
+        "PAELS_LEGION" or "PARRYING_SHIELD" or "VAMBRACE" => n.Block >= 10,
         "REGALITE" => c.Provides.Any(k=>k is "小刀流" or "灵魂流"),
-        "PERMAFROST" => c.Has("power"),
+        "JEWELED_MASK" or "PERMAFROST" => c.Has("power"),
         "TINGSHA" or "TOUGH_BANDAGES" => c.Provides.Contains("弃牌流"),
         "HELICAL_DART" => c.Provides.Contains("小刀流"),
         "BONE_FLUTE" => c.Provides.Contains("奥斯提流"),
@@ -146,8 +160,29 @@ public static class CardCatalog
         _ => false
     };
 
+    internal static bool Supplies(string relic, string key) =>
+        RelicSources.GetValueOrDefault(relic)==key ||
+        key=="充能球流" && relic is "CRACKED_CORE" or "INFUSED_CORE" or "SYMBIOTIC_VIRUS";
+
     static bool RelicEnables(CardSpec c, Run run) =>
-        run.Relics.Any(r=>RelicSources.TryGetValue(r,out var k) && c.Payoffs.Contains(k));
+        run.Relics.Any(r=>c.Payoffs.Any(k=>Supplies(r,k)));
+
+    // Estimate support from the deck, never treat a potential hit as guaranteed.
+    static int ConditionalBonus(CardSpec c, CardNumbers n, CardSpec[] deck, Run run)
+    {
+        int Count(string key) => deck.Count(s=>s.Supports(key)) + run.Relics.Distinct().Count(r=>Supplies(r,key));
+        int extra = c.Id switch
+        {
+            "PERFECTED_STRIKE" => Math.Max(-6,(1+deck.Count(s=>s.IsStrike))*n.Effect-8),
+            "SPITE" => Math.Min(Count("自伤流"),2)*(n.Effect-1)*2,
+            "TEAR_ASUNDER" => 2*Count("自伤流"),
+            "RATTLE" => 2*deck.Count(s=>s.Type=="Attack" && s.Supports("奥斯提流")),
+            "BARRAGE" => 2*Math.Max(0,Count("充能球流")-1),
+            "FINISHER" => 2*Count("小刀流")+Count("攻击连打流")/2,
+            _ => 0
+        };
+        return Math.Min(7,extra);
+    }
 
     public static bool HasSource(CardSpec c, Run run, IEnumerable<CardSpec> others) =>
         RelicEnables(c,run) || others.Any(other=>c.Payoffs.Any(other.Supports));
@@ -170,9 +205,12 @@ public static class CardCatalog
         bool upgraded = egg || card.Upgraded;
         int cost = c.Cost - (upgraded && c.Upgrade=="cost" ? 1 : 0);
         var numbers = upgraded ? c.Enhanced : c.Base;
+        if (!unsupported) adjust(ConditionalBonus(c,numbers,deck,run),"条件增益");
+        if (numbers.Hits>1 && deck.Any(s=>s.Supports("力量流")))
+            adjust(Math.Min(6,(numbers.Hits-1)*2),"多段力量");
         int matches = run.Relics.Distinct().Count(r =>
-            RelicSources.TryGetValue(r,out var key) && c.Payoffs.Contains(key)
-            || Benefits(r,c,run,numbers,cost,removing));
+            c.Payoffs.Any(key=>Supplies(r,key))
+            || Benefits(r,c,run,numbers,cost,removing,upgraded));
         if (matches>0) adjust(Math.Min(14,8+3*(matches-1)),"遗物联动");
         if (copies >= c.PreferredCopies)
             adjust(-Math.Min(30,(copies-c.PreferredCopies+1)*(c.Has("unique")?17:7)), "同类重复");

@@ -31,7 +31,15 @@ public record Rules(string Character, Dictionary<string, Profile> Cards,
             throw new InvalidDataException("卡牌实例 Id 重复");
     }
 }
-public record Advice(string Id, string Name, int Score, string Reason, string Role = "", string Highlight = "");
+public record Advice(string Id, string Name, int Score, string Reason, string Role = "", string Highlight = "")
+{
+    public RemovalImpact? Impact { get; init; }
+}
+
+public sealed record RemovalImpact(int Before, int After, int DamageDelta, int DefenseDelta, int MaturityDelta)
+{
+    public string Summary => $"即时战力 {Before} → {After} · 输出 {DamageDelta:+0;-0;0} · 防御 {DefenseDelta:+0;-0;0} · 成型度 {MaturityDelta:+0;-0;0}";
+}
 public record Analysis(Dictionary<string,int> Builds, Dictionary<string,int> Stats, string[] Missing)
 {
     public BuildDetail[] Details { get; init; } = [];

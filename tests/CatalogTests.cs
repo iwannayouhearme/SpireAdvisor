@@ -69,6 +69,55 @@ public class CatalogTests
                 Assert.NotEqual(term,new UiText(locale).Format(term));
     }
 
+    [Fact]
+    public void RemovalPreviewUsesExactInstanceAndNeutralDeck()
+    {
+        var run = Sample(["BLADE_DANCE","ACCURACY","DEFEND_SILENT","DEFEND_SILENT"]);
+        run.Deck[2] = run.Deck[2] with { Upgraded=true };
+        var items = Engine.Remove(run);
+        var impact = items.Single(x=>x.Id=="c0").Impact!;
+        Assert.True(impact.MaturityDelta<0);
+        Assert.True(impact.After<impact.Before);
+        Assert.True(items.Single(x=>x.Id=="c2").Impact!.DefenseDelta <
+                    items.Single(x=>x.Id=="c3").Impact!.DefenseDelta);
+        Assert.Equal(4,run.Deck.Length);
+        foreach (string lang in new[]{"en","ja","ko","fr","pt"})
+        {
+            var ui = new UiText(lang);
+            Assert.StartsWith(ui["即时战力"]+" ",ui.Format(impact.Summary));
+            foreach (var term in new[]{"即时战力","成型度","条件增益","多段力量","主要因素","差距"})
+                Assert.NotEqual(term,ui.Format(term));
+        }
+    }
+
+    [Fact]
+    public void ResourceAndConditionalHitsRespectActualEnablers()
+    {
+        Assert.Contains("缺少启动牌",Recommendation(Sample(["INFLAME"],"SPITE")).Reason);
+        Assert.Contains("条件增益",Recommendation(Sample(["BLOOD_WALL"],"SPITE")).Reason);
+        Assert.Contains("缺少启动牌",Recommendation(Sample([],"BARRAGE")).Reason);
+        Assert.DoesNotContain("缺少启动牌",Recommendation(Sample([],"BARRAGE") with {Relics=["CRACKED_CORE"]}).Reason);
+        Assert.Contains("条件增益",Recommendation(Sample(["GLACIER","ZAP"],"BARRAGE")).Reason);
+        Assert.Contains("条件增益",Recommendation(Sample(["FETCH"],"RATTLE")).Reason);
+        Assert.Contains("条件增益",Recommendation(Sample(["BLADE_DANCE"],"FINISHER")).Reason);
+        Assert.Contains("多段力量",Recommendation(Sample(["INFLAME"],"TWIN_STRIKE")).Reason);
+        Assert.DoesNotContain("多段力量",Recommendation(Sample(["INFLAME"],"SPITE")).Reason);
+        Assert.Equal(12,Db["ASTRAL_PULSE"].Base.Total);
+        Assert.Equal(9,Db["RATTLE"].Enhanced.Total);
+        Assert.Contains("条件增益 -6",Recommendation(Sample([],"PERFECTED_STRIKE")).Reason);
+        Assert.Contains("条件增益 +",Recommendation(Opening("PERFECTED_STRIKE")).Reason);
+    }
+
+    [Fact]
+    public void NewRelicsRespectUpgradesAndCardTypes()
+    {
+        var run = Opening("SETUP_STRIKE") with { Relics=["MINIATURE_CANNON"] };
+        Assert.DoesNotContain("遗物联动",Recommendation(run).Reason);
+        Assert.Contains("遗物联动",Recommendation(run with {Relics=["MINIATURE_CANNON","MOLTEN_EGG"]}).Reason);
+        Assert.Contains("遗物联动",Recommendation(Opening("BURNING_PACT") with {Relics=["FORGOTTEN_SOUL"]}).Reason);
+        Assert.DoesNotContain("遗物联动",Recommendation(Opening("INFLAME") with {Relics=["FORGOTTEN_SOUL"]}).Reason);
+    }
+
     static Run Opening(params string[] offers) =>
         Sample(Enumerable.Repeat("STRIKE_IRONCLAD",5)
             .Concat(Enumerable.Repeat("DEFEND_IRONCLAD",4)).Append("BASH").ToArray(),offers)
@@ -200,9 +249,18 @@ public class CatalogTests
             _=>[..basic,source,other]
         };
         var run = Sample(deck,payoff,other) with {Character=hero};
+        var original = System.Text.Json.JsonSerializer.Serialize(run);
         var analysis = Engine.Analyze(run.Deck);
         var picks = Engine.Pick(run);
         var removals = Engine.Remove(run);
+        Assert.Equal(picks,Engine.Pick(run));
+        Assert.Equal(removals,Engine.Remove(run));
+        var routes = Routes.Plan(run,Ruleset).ToArray();
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(routes),
+            System.Text.Json.JsonSerializer.Serialize(Routes.Plan(run,Ruleset).ToArray()));
+        Assert.Equal(original,System.Text.Json.JsonSerializer.Serialize(run));
+        Assert.All(picks.Concat(removals),x=>Assert.False(string.IsNullOrWhiteSpace(x.Reason)));
+        Assert.All(routes,x=>Assert.False(string.IsNullOrWhiteSpace(x.Reason)));
         Assert.Equal(3,picks.Length);
         Assert.Equal(deck.Length,removals.Length);
         Assert.Equal("end",Routes.Plan(run,Ruleset).First().Path.Last());

@@ -121,7 +121,7 @@ internal sealed class Hud
         canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel);
         if (!canvas.Visible || player == null) { signature = ""; return; }
         var now = Time.GetTicksMsec();
-        if (Press(Key.F8) && routes.Length > 0) route = (route+1) % routes.Length;
+        if (Press(Key.F8) && mapping && routes.Length > 0) route = (route+1) % routes.Length;
         if (Press(Key.F7) && snapshot != null)
         {
             var names = snapshot.Rules.Cards.Values.SelectMany(p=>p.Builds.Keys).Distinct().Order().ToList();
@@ -140,10 +140,12 @@ internal sealed class Hud
                 signature = "";
             }
             teammates = state.Players.Where(p=>p.NetId != player.NetId)
+                .OrderBy(p=>p.Creature.MaxHp>0 ? (double)p.Creature.CurrentHp/p.Creature.MaxHp : 1)
+                .ThenBy(p=>state.GetPlayerSlotIndex(p))
                 .Select(p => ($"P{state.GetPlayerSlotIndex(p)+1} {p.Character.Title.GetFormattedText()}",
                     p.Creature.CurrentHp, p.Creature.MaxHp)).ToArray();
             var key = $"{state.CurrentMapCoord}/{state.TotalFloor}/{mapping}/{selecting}/{player.NetId}/"
-                + (mapping ? string.Join("|", state.Players.Select(Fingerprint)) : Fingerprint(player));
+                + (mapping ? string.Join("|", state.Players.OrderBy(p=>p.NetId).Select(Fingerprint)) : Fingerprint(player));
             if (key != signature)
             {
                 snapshot = Snapshot.Capture(state, player, selecting && !remove ? cards : [], selecting && remove ? cards : [],
@@ -156,9 +158,10 @@ internal sealed class Hud
                     advice = engine.Pick(snapshot.Run,out var readiness);
                     var gaps = string.Join("/",readiness.Gaps.Select(k=>ui[k]));
                     var upcoming = readiness.Boss > 0 ? ui["临近首领"] : readiness.Elite > 0 ? ui["临近精英"] : "";
-                    var reason = advice.FirstOrDefault(a=>a.Id!="skip")?.Highlight;
-                    var why = advice.FirstOrDefault()?.Id=="skip" ? ui["未过门槛"] :
-                        string.IsNullOrEmpty(reason) ? "" : ui.Format(reason);
+                    var candidate = advice.FirstOrDefault(a=>a.Id!="skip");
+                    var why = candidate == null ? "" : Factor(candidate);
+                    if (candidate != null && advice[0].Id=="skip")
+                        why = $"{ui["未过门槛"]} · {candidate.Name} {candidate.Score} · {ui["差距"]} {advice[0].Score+1-candidate.Score}";
                     readinessLine = string.Join("   ·   ",new[] {
                         $"{ui["即时战力"]} {readiness.Strength}/100",
                         gaps.Length==0 ? ui["短板已补齐"] : $"{ui["短板"]} {gaps}",
@@ -171,6 +174,7 @@ internal sealed class Hud
                     var offer = advice.First(a=>a.Id == c.Id);
                     return $"{offer.Name}  {BuildLabel(offer)}  {offer.Score}";
                 }));
+                string? selectedMode = route < routes.Length ? routes[route].Mode : null;
                 routes = [];
                 if (mapping)
                 {
@@ -182,7 +186,7 @@ internal sealed class Hud
                     }).ToArray();
                     routes = Routes.PlanTeam(snapshot.Run, party).ToArray();
                 }
-                route = 0;
+                route = routes.Length==0 ? 0 : Math.Max(0,Array.FindIndex(routes,r=>r.Mode==selectedMode));
                 signature = key;
                 Plugin.Log($"Locale={locale} players={state.Players.Count} deck={snapshot.Run.Deck.Length} suggestions={advice.Length} routes={routes.Length} {readinessLine}");
             }
@@ -192,23 +196,28 @@ internal sealed class Hud
         canvas.QueueRedraw();
     }
 
+    string Factor(Advice item) => item.Highlight.Length == 0 ? "" :
+        $"{ui["主要因素"]} · {ui.Format(item.Highlight)}";
+
     string BuildLabel(Advice item) => ui.Format(string.Join("/",item.Reason.Split('·')[0].Split('/').Take(2)));
 
-    void Badge(Vector2 center, string text, Color color, int size = 18)
+    void Badge(Vector2 center, string text, Color color, int size = 18, float maxWidth = 0)
     {
         var bounds = canvas.GetViewportRect().Size;
         var width = font.GetStringSize(text, fontSize:size).X + 24;
-        if (width > bounds.X - 12)
+        float limit = maxWidth>0 ? Math.Min(maxWidth,bounds.X-12) : bounds.X-12;
+        if (width > limit)
         {
-            size = Math.Max(11, (int)(size * (bounds.X-36) / width));
+            size = Math.Max(11, (int)(size * (limit-24) / width));
             width = font.GetStringSize(text, fontSize:size).X + 24;
         }
+        width = Math.Min(width,limit);
         var top = new Vector2(Mathf.Clamp(center.X-width/2, 4, Math.Max(4,bounds.X-width-4)),
             Mathf.Clamp(center.Y-size/2-6, 4, bounds.Y-size-18));
         var rect = new Rect2(top, new Vector2(width, size+14));
         canvas.DrawRect(rect, Ink);
         canvas.DrawRect(rect, new Color(color, 0.6f), false, 1);
-        canvas.DrawString(font, top + new Vector2(12, size+4), text, fontSize:size, modulate:color);
+        canvas.DrawString(font, top + new Vector2(12, size+4), text, width:width-24, fontSize:size, modulate:color);
     }
 
     void Draw()
@@ -219,12 +228,11 @@ internal sealed class Hud
         for (int i=0; i<teammates.Length; i++)
         {
             var mate = teammates[i];
-            Badge(new(size.X-158, 156+i*38), $"{mate.Label}   {ui["生命"]} {mate.Hp}/{mate.Max}",
-                mate.Hp*3 <= mate.Max ? new Color("ff9287") : Mint, 17);
+            Badge(new(size.X-158, 206+i*38), $"{mate.Label}   {ui["生命"]} {mate.Hp}/{mate.Max}",
+                mate.Hp*3 <= mate.Max ? new Color("ff9287") : Mint, 17, 300);
         }
-        if (mapping)
+        if (mapping && routes.Length > 0)
         {
-            if (routes.Length == 0) return;
             var path = routes[route];
             var positions = new Dictionary<string,Vector2>();
             foreach (var point in points)
@@ -233,7 +241,9 @@ internal sealed class Hud
             Vector2? prev = null;
             foreach (var id in path.Path)
             {
-                if (!positions.TryGetValue(id, out var pos) || pos.Y < 130) { prev = null; continue; }
+                if (!positions.TryGetValue(id, out var pos) || pos.Y < 166 ||
+                    (panel && pos.X<410 && pos.Y is > 150 and < 630) ||
+                    (teammates.Length>0 && pos.X>size.X-350 && pos.Y>152 && pos.Y<228+38*teammates.Length)) { prev = null; continue; }
                 if (prev is Vector2 from) canvas.DrawLine(from,pos,new Color(Mint,0.65f),4,true);
                 canvas.DrawArc(pos,35,0,Mathf.Tau,48,Mint,3,true);
                 prev = pos;
@@ -241,9 +251,10 @@ internal sealed class Hud
             var scope = teammates.Length > 0 ? ui["团队"]+" " : "";
             Badge(top, $"F8  {scope}{ui.Format(path.Mode)}  ·  {ui.Format(path.Reason)}", Mint);
         }
-        else if (Visible(screen) && advice.Length > 0)
+        else if (!mapping && Visible(screen) && advice.Length > 0)
         {
             string? detail = null;
+            var focus = advice[0];
             foreach (var h in holders)
             {
                 if (!Visible(h) || !Visible(h.CardNode) || h.CardNode.Model is not { } c ||
@@ -252,11 +263,16 @@ internal sealed class Hud
                 if (item == null) continue;
                 Control card = Visible(h.Hitbox) && h.Hitbox.Size.X > 10 ? h.Hitbox : h.CardNode;
                 var rect = card.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, card.Size);
-                if (rect.Position.Y < 170 || rect.End.Y > size.Y-70 || rect.Size.X < 10) continue;
+                if (rect.Position.Y < 176 || rect.End.Y > size.Y-(remove ? 98 : 130) || rect.Size.X < 10 ||
+                    rect.End.X < 0 || rect.Position.X > size.X) continue;
                 var label = remove ? $"{ui["删牌"]} {item.Score}" : $"{item.Score} · {ui.Format(item.Role)} · {ui[item.Reason.Split('·')[0].Split('/')[0]]}";
                 Badge(new(rect.GetCenter().X, rect.End.Y + (remove ? -15 : 18)), label,
-                    item == advice[0] ? Gold : Colors.White, remove ? 15 : 18);
-                if (rect.HasPoint(canvas.GetGlobalMousePosition())) detail = ui.Format(item.Reason);
+                    item == advice[0] ? Gold : Colors.White, remove ? 15 : 18, Math.Max(48,rect.Size.X));
+                if (rect.HasPoint(canvas.GetGlobalMousePosition()))
+                {
+                    focus = item;
+                    detail = ui.Format(item.Reason);
+                }
             }
             var best = advice[0];
             var headline = best.Id == "skip" ? ui["不推荐拿牌"] :
@@ -265,10 +281,15 @@ internal sealed class Hud
             var threshold = skipOption == null ? "" : $"   |   {ui["拿牌门槛"]} > {skipOption.Score}";
             Badge(top, $"{headline}   |   {snapshot.Run.Deck.Length} {ui["张"]}{threshold}", Gold, 21);
             if (candidates.Length > 0) Badge(new(size.X/2, 157), candidates, Mint);
+            if (remove && focus.Impact is { } impact)
+            {
+                Badge(new(size.X/2,157), $"{focus.Name} · {ui.Format(impact.Summary)}", Mint,17);
+                detail ??= Factor(focus);
+            }
             if (detail != null || readinessLine.Length>0)
                 Badge(new(size.X/2, size.Y-78), detail ?? readinessLine, Colors.White, 16);
         }
-        if (panel || Visible(screen))
+        if (panel || (!mapping && Visible(screen)))
         {
             var builds = string.Join("  ",analysis.Builds.OrderByDescending(p=>p.Value).Take(3).Select(p=>$"{ui[p.Key]} {p.Value}%"));
             Badge(new(size.X/2,size.Y-32), $"{ui["当前流派"]} · {(builds==""?ui["尚未成型"]:builds)}   F7 {ui["目标"]} {ui[target??"自动"]}   F9 {ui["详情"]}   F6 {ui["隐藏"]}", Mint);
@@ -276,12 +297,12 @@ internal sealed class Hud
         if (panel)
         {
             var r = snapshot.Run;
-            Badge(new(170,150), $"{r.Character} · {r.Deck.Length} {ui["张"]} · {r.Hp}/{r.MaxHp} {ui["生命"]} · {r.Gold} {ui["金"]}", Gold);
-            int y = 190;
+            Badge(new(170,202), $"{r.Character} · {r.Deck.Length} {ui["张"]} · {r.Hp}/{r.MaxHp} {ui["生命"]} · {r.Gold} {ui["金"]}", Gold);
+            int y = 242;
             foreach (var (name,value) in analysis.Stats)
             {
                 Badge(new(170,y), $"{ui[name]}   {value} / {snapshot.Rules.Needs[name]}", analysis.Missing.Contains(name)?Gold:Mint);
-                y += 38;
+                y += 33;
             }
             int rank = 0;
             foreach (var build in analysis.Details.Take(2))
@@ -290,7 +311,7 @@ internal sealed class Hud
                 Badge(new(190,y), $"{label} · {ui[build.Name]} {build.Percent}%", Gold,16);
                 Badge(new(190,y+30), $"{ui["启动组件"]} {build.Sources} + {ui["遗物"]} {build.Relics} · {ui["收益组件"]} {build.Payoffs}", Mint,15);
                 Badge(new(190,y+60),ui[build.Hint],Colors.White,15);
-                y += 98;
+                y += 92;
             }
         }
     }
