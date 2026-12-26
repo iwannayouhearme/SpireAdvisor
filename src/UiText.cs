@@ -158,6 +158,12 @@ public sealed class UiText
 综合|Balanced|バランス|균형|Equilibrada|Équilibré
 保守|Safe|安全|안전|Segura|Prudent
 高收益|High reward|高報酬|고보상|Alto retorno|Gain élevé
+暂无可靠出牌建议|No reliable play|推奨手なし|추천 수 없음|Sem jogada confiável|Aucun coup fiable
+预计伤害|Est. damage|予想ダメージ|예상 피해|Dano estimado|Dégâts estimés
+来袭|Incoming|被ダメージ予測|받을 피해|Ataque recebido|Attaque prévue
+预计生命|Est. HP|予想HP|예상 체력|PV estimados|PV estimés
+单牌斩杀|Single-card lethal|一枚で撃破|한 장으로 처치|Abate com uma carta|Élimination en une carte
+结算后重算|Recheck after play|使用後再計算|사용 후 재계산|Recalcular após jogar|Recalcul après jeu
 战斗|Fight|戦闘|전투|Combate|Combat
 精英|Elite|エリート|엘리트|Elite|Élite
 建议休息|Rest|休憩推奨|휴식 추천|Descansar|Se reposer

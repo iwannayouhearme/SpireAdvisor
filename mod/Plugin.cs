@@ -22,7 +22,7 @@ public static class Plugin
 
     public static void Initialize()
     {
-        Log($"Initializing 0.8.0 · {CardCatalog.All.Count} profiles");
+        Log($"Initializing 0.9.0 · {CardCatalog.All.Count} profiles");
         Safe(() =>
         {
             new Harmony("iwannayouhearme.SpireAdvisor").PatchAll(typeof(Plugin).Assembly);

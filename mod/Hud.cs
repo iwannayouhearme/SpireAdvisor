@@ -27,6 +27,10 @@ internal sealed class Hud
     CardModel[] cards = [];
     bool remove, skip, enabled = true, panel, failed;
     bool mapping;
+    BattleTurn? turn;
+    BattlePlan? battle;
+    ulong retryBattle;
+    bool fighting;
     ShopPlan? shopping;
     CampPlan? camp;
     Control? choiceScreen;
@@ -162,7 +166,20 @@ internal sealed class Hud
             choices=[];
             signature="";
         }
-        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel || merchant!=null || atCamp || foreground!=null);
+        bool active=false;
+        if (enabled && player!=null && !mapping && !selecting && !inShop && !atCamp && foreground==null && now>=retryBattle)
+        {
+            try { active=BattleView.Active(player); }
+            catch (Exception ex) { BattleFailed(ex,now); }
+        }
+        if (active!=fighting)
+        {
+            fighting=active;
+            battle=null;
+            turn=null;
+            signature="";
+        }
+        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel || merchant!=null || atCamp || foreground!=null || fighting);
         if (!canvas.Visible || player == null) { signature = ""; return; }
         if (Press(Key.F8) && mapping && routes.Length > 0) route = (route+1) % routes.Length;
         if (Press(Key.F7) && snapshot != null)
@@ -174,7 +191,7 @@ internal sealed class Hud
         }
         if (now >= nextPoll || signature == "")
         {
-            nextPoll = now + 300;
+            nextPoll = now + (fighting ? 180UL : 300UL);
             var language = LocManager.Instance.Language;
             if (language != locale)
             {
@@ -189,6 +206,24 @@ internal sealed class Hud
                     p.Creature.CurrentHp, p.Creature.MaxHp)).ToArray();
             var key = $"{state.CurrentMapCoord}/{state.TotalFloor}/{mapping}/{selecting}/{player.NetId}/"
                 + (mapping ? string.Join("|", state.Players.OrderBy(p=>p.NetId).Select(Fingerprint)) : Fingerprint(player));
+            if (fighting)
+            {
+                try
+                {
+                    var current=BattleView.Read(player);
+                    key+="/battle/"+System.Text.Json.JsonSerializer.Serialize(current);
+                    if (key!=signature)
+                    {
+                        var next=Battle.Plan(current);
+                        turn=current;
+                        battle=next;
+                        signature=key;
+                    }
+                    canvas.QueueRedraw();
+                    return;
+                }
+                catch (Exception ex) { BattleFailed(ex,now); }
+            }
             if (foreground!=null)
             {
                 try
@@ -320,6 +355,45 @@ internal sealed class Hud
         canvas.QueueRedraw();
     }
 
+    void BattleFailed(Exception ex,ulong now)
+    {
+        if (retryBattle==0) Plugin.Log("Battle preview unavailable: "+ex);
+        retryBattle=now+2000;
+        battle=null;
+        turn=null;
+        fighting=false;
+        signature="";
+    }
+
+    void DrawBattle(BattleTurn current,BattlePlan plan,Vector2 size)
+    {
+        string Move(BattleMove m)
+        {
+            string targetName=m.Target>=0 ? current.Enemies[m.Target].Name : m.Ally;
+            string label=targetName.Length>0 ? $"{m.Name} → {targetName}" : m.Name;
+            if (m.Random) label+=$" ({ui["随机效果"]})";
+            return label;
+        }
+        string steps=plan.Steps.Length==0 ? ui["暂无可靠出牌建议"] :
+            string.Join("   ›   ",plan.Steps.Select(Move));
+        Badge(new(size.X/2,109),steps,Gold,19);
+        string incoming=plan.Incoming?.ToString() ?? "?";
+        string hp=plan.RemainingHp?.ToString() ?? "?";
+        string damage=plan.Steps.Any(m=>m.Random) ? "?" : plan.Damage.ToString();
+        var summary=$"{ui["预计伤害"]} {damage}   {ui["格挡值"]} {plan.Block}   {ui["来袭"]} {incoming}   {ui["预计生命"]} {hp}   {ui["能量"]} {current.Energy}→{plan.Energy}";
+        if (current.Stars>0) summary+=$"   {ui["星星"]} {current.Stars}→{plan.Stars}";
+        if (plan.Lethal.Length>0) summary+=$"   {ui["单牌斩杀"]} "+string.Join("/",plan.Lethal.Select(i=>current.Enemies[i].Name));
+        if (plan.Steps.Any(m=>m.Stop || m.Random)) summary+="   · "+ui["结算后重算"];
+        Badge(new(size.X/2,151),summary,plan.RemainingHp==0 ? new Color("ff9287") : Mint,17);
+        if (!panel) return;
+        int y=197;
+        foreach (var foe in current.Enemies)
+        {
+            Badge(new(186,y),$"{foe.Name} · {ui["生命"]} {foe.Hp} + {foe.Block} · {ui["来袭"]} {foe.Incoming?.ToString()??"?"}",Colors.White,15,356);
+            y+=33;
+        }
+    }
+
     void CampFailed(Exception ex,ulong now)
     {
         if (retryCamp==0) Plugin.Log("Camp preview unavailable: "+ex);
@@ -437,7 +511,6 @@ internal sealed class Hud
 
     void Draw()
     {
-        if (snapshot == null || analysis == null) return;
         var size = canvas.GetViewportRect().Size;
         var top = new Vector2(size.X/2, 110);
         for (int i=0; i<teammates.Length; i++)
@@ -446,6 +519,12 @@ internal sealed class Hud
             Badge(new(size.X-158, 206+i*38), $"{mate.Label}   {ui["生命"]} {mate.Hp}/{mate.Max}",
                 mate.Hp*3 <= mate.Max ? new Color("ff9287") : Mint, 17, 300);
         }
+        if (battle!=null && turn!=null)
+        {
+            DrawBattle(turn,battle,size);
+            return;
+        }
+        if (snapshot == null || analysis == null) return;
         if (choices.Length>0 && Visible(choiceScreen))
         {
             DrawChoices(size);
