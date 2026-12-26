@@ -2,5 +2,6 @@
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../data/cards.tsv" LogicalName="SpireAdvisor.cards.tsv" />
+    <EmbeddedResource Include="../data/upgrades.tsv" LogicalName="SpireAdvisor.upgrades.tsv" />
   </ItemGroup>
 </Project>

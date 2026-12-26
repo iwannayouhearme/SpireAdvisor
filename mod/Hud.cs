@@ -28,6 +28,9 @@ internal sealed class Hud
     bool remove, skip, enabled = true, panel, failed;
     bool mapping;
     ShopPlan? shopping;
+    CampPlan? camp;
+    bool atCamp;
+    ulong retryCamp;
     bool shopError;
     ulong retryShop;
     bool inShop;
@@ -130,13 +133,25 @@ internal sealed class Hud
             try { merchant = ShopView.Open(); }
             catch (Exception ex) { ShopFailed(ex,now); }
         }
+        MegaCrit.Sts2.Core.Nodes.Rooms.NRestSiteRoom? room = null;
+        if (enabled && !mapping && !selecting && merchant==null && player!=null && now>=retryCamp)
+        {
+            try { room=CampView.Open(); }
+            catch (Exception ex) { CampFailed(ex,now); }
+        }
+        if (atCamp != (room!=null))
+        {
+            atCamp=room!=null;
+            camp=null;
+            signature="";
+        }
         if (inShop != (merchant!=null))
         {
             inShop=merchant!=null;
             shopping=null;
             signature="";
         }
-        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel || merchant!=null);
+        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel || merchant!=null || atCamp);
         if (!canvas.Visible || player == null) { signature = ""; return; }
         if (Press(Key.F8) && mapping && routes.Length > 0) route = (route+1) % routes.Length;
         if (Press(Key.F7) && snapshot != null)
@@ -163,6 +178,29 @@ internal sealed class Hud
                     p.Creature.CurrentHp, p.Creature.MaxHp)).ToArray();
             var key = $"{state.CurrentMapCoord}/{state.TotalFloor}/{mapping}/{selecting}/{player.NetId}/"
                 + (mapping ? string.Join("|", state.Players.OrderBy(p=>p.NetId).Select(Fingerprint)) : Fingerprint(player));
+            if (room!=null)
+            {
+                try
+                {
+                    var view=CampView.Read(room,player);
+                    key+=view.Key;
+                    if (signature!=key)
+                    {
+                        var current=Snapshot.Capture(state,player,[],[],false,true,target);
+                        var options=view.Resolve(current);
+                        camp=Campfire.Plan(current.Run,current.Rules,options);
+                        snapshot=current;
+                        analysis=new Advisor(current.Rules).Analyze(current.Run.Deck,current.Run.Relics);
+                        routes=[];
+                        advice=[];
+                        signature=key;
+                        Plugin.Log($"Camp action={camp.Action} heal={camp.Heal} upgrades={camp.Count} eligible={options.Eligible.Length}");
+                    }
+                    canvas.QueueRedraw();
+                    return;
+                }
+                catch (Exception ex) { CampFailed(ex,now); }
+            }
             if (merchant!=null)
             {
                 try
@@ -240,6 +278,39 @@ internal sealed class Hud
         canvas.QueueRedraw();
     }
 
+    void CampFailed(Exception ex,ulong now)
+    {
+        if (retryCamp==0) Plugin.Log("Camp preview unavailable: "+ex);
+        camp=null;
+        signature="";
+        retryCamp=now+2000;
+    }
+
+    void DrawCamp(CampPlan plan,Run run,Vector2 size)
+    {
+        string action=plan.Action switch
+        {
+            CampAction.Rest=>ui["建议休息"],
+            CampAction.Smith=>$"{ui["建议升级"]} ×{plan.Count} · {plan.Priority[0].Name}",
+            _=>ui["暂无建议"]
+        };
+        string life=$"{ui["生命"]} {run.Hp}/{run.MaxHp}";
+        if (plan.Heal>0) life+=$" · {ui["休息后"]} ≈ {run.Hp+plan.Heal}/{run.MaxHp} (+{plan.Heal})";
+        var title=string.Join("   |   ",new[]{action,life,ui[plan.Threat],
+            plan.Action==CampAction.None?"":ui.Format(plan.Reason)}.Where(t=>t.Length>0));
+        Badge(new(size.X/2,110),title,Gold,19);
+        int n=0;
+        foreach (var pick in plan.Priority.Take(panel ? Math.Max(3,plan.Count) : 1))
+        {
+            var delta=pick.Changes.Length==0 ? ui["查看升级预览"] :
+                string.Join("  ",pick.Changes.Select(d=>$"{ui[d.Label]} {d.Before}→{d.After}").Distinct());
+            var line=string.Join("  ·  ",new[]{$"#{++n} {pick.Name}",delta,ui[pick.Build],ui.Format(pick.Reason),
+                n==1 ? $"F9 {ui["详情"]}" : ""}.Where(s=>s.Length>0));
+            Badge(new(size.X/2,153+(n-1)*36),line,Mint,16,
+                n>1 && teammates.Length>0 ? Math.Max(160,size.X-650) : size.X-16);
+        }
+    }
+
     void ShopFailed(Exception ex, ulong now)
     {
         shopping=null;
@@ -310,6 +381,11 @@ internal sealed class Hud
             var mate = teammates[i];
             Badge(new(size.X-158, 206+i*38), $"{mate.Label}   {ui["生命"]} {mate.Hp}/{mate.Max}",
                 mate.Hp*3 <= mate.Max ? new Color("ff9287") : Mint, 17, 300);
+        }
+        if (camp!=null)
+        {
+            DrawCamp(camp,snapshot.Run,size);
+            return;
         }
         if (shopping!=null)
         {

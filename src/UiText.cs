@@ -134,6 +134,32 @@ public sealed class UiText
 高收益|High reward|高報酬|고보상|Alto retorno|Gain élevé
 战斗|Fight|戦闘|전투|Combate|Combat
 精英|Elite|エリート|엘리트|Elite|Élite
+建议休息|Rest|休憩推奨|휴식 추천|Descansar|Se reposer
+建议升级|Upgrade|強化推奨|강화 추천|Melhorar|Améliorer
+暂无建议|No rest or upgrade suggested|休憩・強化の推奨なし|휴식·강화 추천 없음|Sem sugestão de descanso ou melhoria|Ni repos ni amélioration conseillés
+休息后|Est. after rest|休憩後の予測|휴식 후 예상|Estimativa após descanso|Estimation après repos
+留足生命|Health buffer|HPを確保|체력 확보|Reserva de vida|Marge de PV
+生命偏低|Low HP|HP不足|낮은 체력|Pouca vida|PV faibles
+无可用升级|No upgrade available|強化不可|강화 불가|Sem melhoria disponível|Amélioration indisponible
+升级收益|Upgrade value|強化効果|강화 효과|Ganho da melhoria|Gain d’amélioration
+查看升级预览|See upgrade preview|強化プレビュー参照|강화 미리보기 참조|Ver prévia da melhoria|Voir l’aperçu
+耗能|Cost|コスト|비용|Custo|Coût
+每段伤害|Damage per hit|一撃のダメージ|타격당 피해|Dano por golpe|Dégâts par coup
+格挡值|Block|ブロック|방어도|Bloqueio|Blocage
+卡牌张数|Cards|枚数|카드 수|Cartas|Cartes
+次数|Repeats|回数|횟수|Repetições|Répétitions
+力量|Strength|筋力|힘|Força|Force
+敏捷|Dexterity|敏捷性|민첩|Destreza|Dextérité
+易伤|Vulnerable|弱体|취약|Vulnerável|Vulnérable
+虚弱|Weak|脱力|약화|Fraqueza|Faiblesse
+中毒|Poison|毒|중독|Veneno|Poison
+集中|Focus|集中力|밀집|Foco|Concentration
+星星|Stars|スター|별|Estrelas|Étoiles
+灾厄|Doom|破滅|파멸|Ruína|Désastre
+召唤|Summon|召喚|소환|Invocar|Invocation
+锻造|Forge|鍛造|제련|Forjar|Forge
+额外伤害|Bonus damage|追加ダメージ|추가 피해|Dano extra|Dégâts bonus
+效果数值|Effect|効果量|효과 수치|Efeito|Effet
 篝火|Rest|休憩|휴식|Descanso|Repos
 宝箱|Chest|宝箱|보물|Baú|Coffre
 首领|Boss|ボス|보스|Chefe|Boss

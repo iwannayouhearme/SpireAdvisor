@@ -1,13 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>SpireAdvisor</AssemblyName>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2</GameDir>
     <GameData>$(GameDir)\data_sts2_windows_x86_64</GameData>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/*.cs" Exclude="../src/Program.cs" />
     <EmbeddedResource Include="../data/cards.tsv" LogicalName="SpireAdvisor.cards.tsv" />
+    <EmbeddedResource Include="../data/upgrades.tsv" LogicalName="SpireAdvisor.upgrades.tsv" />
     <Reference Include="sts2;GodotSharp;0Harmony">
       <HintPath>$(GameData)\%(Identity).dll</HintPath>
       <Private>false</Private>

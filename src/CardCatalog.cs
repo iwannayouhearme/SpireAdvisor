@@ -40,6 +40,9 @@ public sealed record CardSpec(string Id, string Pool, int Cost, int Stars, strin
         if (Provides.Length > 0 || Has("aoe")) delta = Math.Max(0,delta);
         return Math.Clamp(delta + 2*Math.Max(0,Base.Draw-1) + 2*Base.Energy - Base.HpLoss,-5,8);
     }
+    public int UpgradedCost => Upgrade=="cost"
+        ? UpgradeChange.All.GetValueOrDefault(Id,[]).FirstOrDefault(x=>x.Field=="Cost")?.After ?? Cost
+        : Cost;
     public int PreferredCopies => Has("repeatable") ? 2 : 1;
 
     public Profile Profile(string? title = null)
@@ -162,7 +165,7 @@ public static class CardCatalog
 
     internal static bool SupportsOwned(string relic, CardSpec c, Card card, Run run)
     {
-        var cost = c.Cost - (card.Upgraded && c.Upgrade=="cost" ? 1 : 0);
+        var cost = card.Upgraded ? c.UpgradedCost : c.Cost;
         return c.Payoffs.Any(key=>Supplies(relic,key)) ||
             Benefits(relic,c,run,card.Upgraded ? c.Enhanced : c.Base,cost,true,card.Upgraded);
     }
@@ -210,7 +213,7 @@ public static class CardCatalog
             { "Skill"=>"TOXIC_EGG","Power"=>"FROZEN_EGG", _=>"MOLTEN_EGG" });
         if (egg) adjust(c.UpgradeBonus,"遗物升级");
         bool upgraded = egg || card.Upgraded;
-        int cost = c.Cost - (upgraded && c.Upgrade=="cost" ? 1 : 0);
+        int cost = upgraded ? c.UpgradedCost : c.Cost;
         var numbers = upgraded ? c.Enhanced : c.Base;
         if (!unsupported) adjust(ConditionalBonus(c,numbers,deck,run),"条件增益");
         if (numbers.Hits>1 && deck.Any(s=>s.Supports("力量流")))
