@@ -1,0 +1,270 @@
+using Godot;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Runs;
+using GNode = Godot.Node;
+
+namespace SpireAdvisor;
+
+internal sealed class Hud
+{
+    readonly Node2D canvas = new() { Name = "SpireAdvisor", TopLevel = true };
+    (string Label, int Hp, int Max)[] teammates = [];
+    readonly SystemFont font = new() { FontNames = ["Microsoft YaHei UI", "Yu Gothic UI", "Malgun Gothic", "Segoe UI"] };
+    UiText ui = new("zhs");
+    string locale = "";
+    string candidates = "";
+    readonly HashSet<Key> held = [];
+    Control? screen;
+    CardModel[] cards = [];
+    bool remove, skip, enabled = true, panel, failed;
+    bool mapping;
+    int route;
+    string? target;
+    ulong nextPoll;
+    Snapshot? snapshot;
+    Analysis? analysis;
+    Advice[] advice = [];
+    Route[] routes = [];
+    NMapPoint[] points = [];
+    NCardHolder[] holders = [];
+    string signature = "";
+    static readonly Color Gold = new("ffdb88"), Mint = new("76f5ce"), Ink = new("10202bf2");
+
+    public void Attach(NRun run)
+    {
+        run.CallDeferred(GNode.MethodName.AddChild, canvas);
+        canvas.Draw += () => Guard(Draw);
+        var tree = run.GetTree();
+        void Frame() => Guard(Update);
+        tree.ProcessFrame += Frame;
+        run.TreeExiting += () => tree.ProcessFrame -= Frame;
+        Plugin.Log("Run overlay attached");
+    }
+
+    void Guard(Action action)
+    {
+        if (failed) return;
+        try { action(); }
+        catch (Exception ex)
+        {
+            failed = true;
+            if (GodotObject.IsInstanceValid(canvas)) canvas.Hide();
+            Plugin.Log("Overlay disabled for this run: " + ex);
+        }
+    }
+
+    public void Select(Control view, CardModel[] options, bool removal, bool allowSkip)
+    {
+        if (screen != view)
+        {
+            view.TreeExiting += () =>
+            {
+                if (screen != view) return;
+                screen = null;
+                cards = [];
+                holders = [];
+                signature = "";
+                Plugin.Log("Card screen closed");
+            };
+        }
+        screen = view;
+        cards = options;
+        remove = removal;
+        skip = allowSkip;
+        signature = "";
+        nextPoll = 0;
+        Plugin.Log($"Selection removal={remove} count={cards.Length} skip={skip}");
+    }
+
+    bool Press(Key key)
+    {
+        if (Input.IsKeyPressed(key)) return held.Add(key);
+        held.Remove(key);
+        return false;
+    }
+
+    static bool Visible([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] Control? c) => GodotObject.IsInstanceValid(c) && c!.IsInsideTree() && c.IsVisibleInTree();
+
+    static string Fingerprint(Player p) =>
+        $"{p.NetId}/{p.Gold}/{p.Creature.CurrentHp}/{p.Creature.MaxHp}/"
+        + string.Join(",", p.Deck.Cards.Select(c=>c.Id.Entry+":"+c.CurrentUpgradeLevel))
+        + "/" + string.Join(",", p.Relics.Select(r=>r.Id.Entry));
+
+    static bool Blocked() => Visible(NGame.Instance?.FeedbackScreen)
+        || NModalContainer.Instance?.OpenModal != null
+        || ActiveScreenContext.Instance?.GetCurrentScreen() is
+            MegaCrit.Sts2.Core.Nodes.Screens.Settings.NSettingsScreen or
+            MegaCrit.Sts2.Core.Nodes.Screens.PauseMenu.NPauseMenu;
+
+    void Update()
+    {
+        if (!canvas.IsInsideTree()) return;
+        if (Blocked()) { canvas.Hide(); return; }
+        if (Press(Key.F6)) { enabled = !enabled; signature = ""; }
+        if (Press(Key.F9)) panel = !panel;
+        var map = NMapScreen.Instance;
+        mapping = Visible(map) && map.IsOpen;
+        var selecting = Visible(screen) && !mapping;
+        var state = RunManager.Instance.DebugOnlyGetState();
+        if (state == null || state.Players.Count == 0) { canvas.Hide(); return; }
+        var multi = state.Players.Count > 1;
+        var player = multi ? state.Players.FirstOrDefault(p => p.NetId == LocalContext.NetId) : state.Players[0];
+        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel);
+        if (!canvas.Visible || player == null) { signature = ""; return; }
+        var now = Time.GetTicksMsec();
+        if (Press(Key.F8) && routes.Length > 0) route = (route+1) % routes.Length;
+        if (Press(Key.F7) && snapshot != null)
+        {
+            var names = snapshot.Rules.Cards.Values.SelectMany(p=>p.Builds.Keys).Distinct().Order().ToList();
+            var i = target == null ? 0 : names.IndexOf(target)+1;
+            target = i < names.Count ? names[i] : null;
+            signature = "";
+        }
+        if (now >= nextPoll || signature == "")
+        {
+            nextPoll = now + 300;
+            var language = LocManager.Instance.Language;
+            if (language != locale)
+            {
+                locale = language;
+                ui = new UiText(locale);
+                signature = "";
+            }
+            teammates = state.Players.Where(p=>p.NetId != player.NetId)
+                .Select(p => ($"P{state.GetPlayerSlotIndex(p)+1} {p.Character.Title.GetFormattedText()}",
+                    p.Creature.CurrentHp, p.Creature.MaxHp)).ToArray();
+            var key = $"{state.CurrentMapCoord}/{state.TotalFloor}/{mapping}/{selecting}/{player.NetId}/"
+                + (mapping ? string.Join("|", state.Players.Select(Fingerprint)) : Fingerprint(player));
+            if (key != signature)
+            {
+                snapshot = Snapshot.Capture(state, player, selecting && !remove ? cards : [], selecting && remove ? cards : [],
+                    skip, mapping, target);
+                var engine = new Advisor(snapshot.Rules);
+                analysis = engine.Analyze(snapshot.Run.Deck);
+                advice = !selecting ? [] : remove ? engine.Remove(snapshot.Run) : engine.Pick(snapshot.Run);
+                // Keep a list in reward order even when the game recycles or hides its card holders.
+                candidates = string.Join("     •     ", snapshot.Run.Rewards.Select(c =>
+                {
+                    var offer = advice.First(a=>a.Id == c.Id);
+                    return $"{offer.Name}  {ui.Format(offer.Reason.Split('·')[0])}  {offer.Score}";
+                }));
+                routes = [];
+                if (mapping)
+                {
+                    var party = state.Players.Select(p =>
+                    {
+                        var member = p.NetId == player.NetId ? snapshot :
+                            Snapshot.Capture(state, p, [], [], false, false, null);
+                        return (member.Run, member.Rules);
+                    }).ToArray();
+                    routes = Routes.PlanTeam(snapshot.Run, party).ToArray();
+                }
+                route = 0;
+                signature = key;
+                Plugin.Log($"Locale={locale} players={state.Players.Count} deck={snapshot.Run.Deck.Length} suggestions={advice.Length} routes={routes.Length}");
+            }
+            holders = selecting ? screen!.FindChildren("*", "", true, false).OfType<NCardHolder>().ToArray() : [];
+            points = mapping ? map!.FindChildren("*", "", true, false).OfType<NMapPoint>().ToArray() : [];
+        }
+        canvas.QueueRedraw();
+    }
+
+    void Badge(Vector2 center, string text, Color color, int size = 18)
+    {
+        var bounds = canvas.GetViewportRect().Size;
+        var width = font.GetStringSize(text, fontSize:size).X + 24;
+        if (width > bounds.X - 12)
+        {
+            size = Math.Max(11, (int)(size * (bounds.X-36) / width));
+            width = font.GetStringSize(text, fontSize:size).X + 24;
+        }
+        var top = new Vector2(Mathf.Clamp(center.X-width/2, 4, Math.Max(4,bounds.X-width-4)),
+            Mathf.Clamp(center.Y-size/2-6, 4, bounds.Y-size-18));
+        var rect = new Rect2(top, new Vector2(width, size+14));
+        canvas.DrawRect(rect, Ink);
+        canvas.DrawRect(rect, new Color(color, 0.6f), false, 1);
+        canvas.DrawString(font, top + new Vector2(12, size+4), text, fontSize:size, modulate:color);
+    }
+
+    void Draw()
+    {
+        if (snapshot == null || analysis == null) return;
+        var size = canvas.GetViewportRect().Size;
+        var top = new Vector2(size.X/2, 110);
+        for (int i=0; i<teammates.Length; i++)
+        {
+            var mate = teammates[i];
+            Badge(new(size.X-158, 156+i*38), $"{mate.Label}   {ui["生命"]} {mate.Hp}/{mate.Max}",
+                mate.Hp*3 <= mate.Max ? new Color("ff9287") : Mint, 17);
+        }
+        if (mapping)
+        {
+            if (routes.Length == 0) return;
+            var path = routes[route];
+            var positions = new Dictionary<string,Vector2>();
+            foreach (var point in points)
+                if (Visible(point) && point.Point != null)
+                    positions[Snapshot.Key(point.Point)] = point.GetGlobalTransformWithCanvas() * (point.Size/2);
+            Vector2? prev = null;
+            foreach (var id in path.Path)
+            {
+                if (!positions.TryGetValue(id, out var pos) || pos.Y < 130) { prev = null; continue; }
+                if (prev is Vector2 from) canvas.DrawLine(from,pos,new Color(Mint,0.65f),4,true);
+                canvas.DrawArc(pos,35,0,Mathf.Tau,48,Mint,3,true);
+                prev = pos;
+            }
+            var scope = teammates.Length > 0 ? ui["团队"]+" " : "";
+            Badge(top, $"F8  {scope}{ui.Format(path.Mode)}  ·  {ui.Format(path.Reason)}", Mint);
+        }
+        else if (Visible(screen) && advice.Length > 0)
+        {
+            string? detail = null;
+            foreach (var h in holders)
+            {
+                if (!Visible(h) || !Visible(h.CardNode) || h.CardNode.Model is not { } c ||
+                    !snapshot.Ids.TryGetValue(c, out var id)) continue;
+                var item = advice.FirstOrDefault(a=>a.Id==id);
+                if (item == null) continue;
+                Control card = Visible(h.Hitbox) && h.Hitbox.Size.X > 10 ? h.Hitbox : h.CardNode;
+                var rect = card.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, card.Size);
+                if (rect.Position.Y < 170 || rect.End.Y > size.Y-70 || rect.Size.X < 10) continue;
+                var label = remove ? $"{ui["删牌"]} {item.Score}" : $"{item.Score} · {ui.Format(item.Reason.Split('·')[0])}";
+                Badge(new(rect.GetCenter().X, rect.End.Y + (remove ? -15 : 18)), label,
+                    item == advice[0] ? Gold : Colors.White, remove ? 15 : 18);
+                if (rect.HasPoint(canvas.GetGlobalMousePosition())) detail = ui.Format(item.Reason);
+            }
+            var best = advice[0];
+            var headline = best.Id == "skip" ? ui["不推荐拿牌"] :
+                $"{ui[remove ? "优先移除" : "优先考虑"]}  {best.Name}  ·  {best.Score}";
+            var skipOption = advice.FirstOrDefault(a => a.Id == "skip");
+            var threshold = skipOption == null ? "" : $"   |   {ui["拿牌门槛"]} > {skipOption.Score}";
+            Badge(top, $"{headline}   |   {snapshot.Run.Deck.Length} {ui["张"]}{threshold}", Gold, 21);
+            if (candidates.Length > 0) Badge(new(size.X/2, 157), candidates, Mint);
+            if (detail != null) Badge(new(size.X/2, size.Y-78), detail, Colors.White, 16);
+        }
+        if (panel || Visible(screen))
+        {
+            var builds = string.Join("  ",analysis.Builds.OrderByDescending(p=>p.Value).Take(3).Select(p=>$"{ui[p.Key]} {p.Value}%"));
+            Badge(new(size.X/2,size.Y-32), $"{ui["当前流派"]} · {(builds==""?ui["尚未成型"]:builds)}   F7 {ui["目标"]} {ui[target??"自动"]}   F9 {ui["详情"]}   F6 {ui["隐藏"]}", Mint);
+        }
+        if (panel)
+        {
+            var r = snapshot.Run;
+            Badge(new(170,150), $"{r.Character} · {r.Deck.Length} {ui["张"]} · {r.Hp}/{r.MaxHp} {ui["生命"]} · {r.Gold} {ui["金"]}", Gold);
+            int y = 190;
+            foreach (var (name,value) in analysis.Stats)
+            {
+                Badge(new(170,y), $"{ui[name]}   {value} / {snapshot.Rules.Needs[name]}", analysis.Missing.Contains(name)?Gold:Mint);
+                y += 38;
+            }
+        }
+    }
+}

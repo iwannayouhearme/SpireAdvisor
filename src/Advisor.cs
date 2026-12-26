@@ -34,7 +34,7 @@ public class Advisor(Rules rules)
         }
         Adjust(card.Upgraded ? 10 : 0, "已升级");
         Adjust(-6 * others.Count(c => c.Type == card.Type), "同类重复");
-        Adjust(-Math.Max(0, others.Length - 15), "牌组偏厚");
+        if (removing) Adjust(-Math.Max(0, others.Length - 15), "牌组偏厚");
         foreach (var key in state.Missing)
             Adjust(4 * Math.Min(rules.Needs[key] - state.Stats[key], p.Stats.GetValueOrDefault(key)), "补足" + key);
         if (run.Act == 1 && run.Floor <= 6 && p.Stats.ContainsKey("输出"))
@@ -46,18 +46,32 @@ public class Advisor(Rules rules)
         Adjust(10 * Math.Min(3, links), "卡牌联动");
         foreach (var relic in run.Relics)
             if (rules.RelicTags.TryGetValue(relic, out var tag) && p.Tags.Contains(tag))
-                Adjust(30, "遗物联动 " + relic);
+                Adjust(30, "遗物联动");
         var builds = p.Builds.Count == 0 ? "通用" : string.Join("/", p.Builds.Keys);
         var score = removing ? 100 - value : value;
         return new(card.Id, p.Name + (card.Upgraded ? "+" : ""), Math.Clamp(score, 0, 100),
             $"{builds}·{p.Role} 基准{(removing ? 100-p.Value : p.Value)} " + string.Join("，", reasons));
     }
 
+    public int SkipScore(Run run)
+    {
+        int baseline = run.Deck.Length switch
+        {
+            <= 12 => 45, <= 15 => 50, <= 20 => 55,
+            <= 25 => 60, <= 30 => 65, _ => 70
+        };
+        // Only cards already owned contribute. Mixed builds do not stack.
+        int strongest = Analyze(run.Deck).Builds.Values.DefaultIfEmpty().Max();
+        int maturity = strongest switch { >= 80 => 4, >= 50 => 2, _ => 0 };
+        int stage = run.Act switch { >= 3 => 4, 2 => 2, _ => 0 };
+        return baseline + stage + maturity;
+    }
+
     public Advice[] Pick(Run run)
     {
         var options = run.Rewards.Select(c => Evaluate(run, c, run.Deck, false)).ToList();
-        if (run.CanSkip) options.Add(new("skip", "跳过", 50, "维持现有牌组"));
-        return options.OrderByDescending(x => x.Score).ToArray();
+        if (run.CanSkip) options.Add(new("skip", "不推荐拿牌", SkipScore(run), "维持现有牌组"));
+        return options.OrderByDescending(x => x.Score).ThenByDescending(x => x.Id == "skip").ToArray();
     }
 
     public Advice[] Remove(Run run) => run.Deck.Where(c => run.Removable.Contains(c.Id))

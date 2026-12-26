@@ -1,0 +1,11 @@
+{
+  "id": "SpireAdvisor",
+  "name": "SpireAdvisor · 尖塔助手",
+  "author": "iwannayouhearme",
+  "description": "个人拿牌与删牌、团队路线、队友血量。F6 开关提示，F7 切换流派，F8 切换路线，F9 构筑面板。",
+  "version": "0.4.1",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": false,
+  "dependencies": []
+}
