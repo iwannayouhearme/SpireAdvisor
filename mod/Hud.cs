@@ -29,6 +29,9 @@ internal sealed class Hud
     bool mapping;
     ShopPlan? shopping;
     CampPlan? camp;
+    Control? choiceScreen;
+    ChoiceRating[] choices=[];
+    ulong retryChoices;
     bool atCamp;
     ulong retryCamp;
     bool shopError;
@@ -151,7 +154,15 @@ internal sealed class Hud
             shopping=null;
             signature="";
         }
-        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel || merchant!=null || atCamp);
+        var foreground=enabled && player!=null && !mapping && !selecting && !inShop && !atCamp &&
+            now>=retryChoices ? ChoiceView.Open() : null;
+        if (!ReferenceEquals(foreground,choiceScreen))
+        {
+            choiceScreen=foreground;
+            choices=[];
+            signature="";
+        }
+        canvas.Visible = enabled && player != null && (multi || mapping || selecting || panel || merchant!=null || atCamp || foreground!=null);
         if (!canvas.Visible || player == null) { signature = ""; return; }
         if (Press(Key.F8) && mapping && routes.Length > 0) route = (route+1) % routes.Length;
         if (Press(Key.F7) && snapshot != null)
@@ -178,6 +189,37 @@ internal sealed class Hud
                     p.Creature.CurrentHp, p.Creature.MaxHp)).ToArray();
             var key = $"{state.CurrentMapCoord}/{state.TotalFloor}/{mapping}/{selecting}/{player.NetId}/"
                 + (mapping ? string.Join("|", state.Players.OrderBy(p=>p.NetId).Select(Fingerprint)) : Fingerprint(player));
+            if (foreground!=null)
+            {
+                try
+                {
+                    var visible=ChoiceView.Read(foreground,player);
+                    int slots=Math.Max(0,player.MaxPotionCount-player.Potions.Count());
+                    int upgrades=player.Deck.Cards.Count(c=>c.IsUpgradable);
+                    var removable=player.Deck.Cards.Where(c=>c.IsRemovable).ToArray();
+                    key+=$"/choices/{slots}/{upgrades}/{removable.Length}/"+System.Text.Json.JsonSerializer.Serialize(visible);
+                    if (signature!=key)
+                    {
+                        var current=Snapshot.Capture(state,player,[],removable,false,false,target);
+                        choices=Choices.Evaluate(current.Run,current.Rules,visible,slots,upgrades);
+                        snapshot=current;
+                        analysis=new Advisor(current.Rules).Analyze(current.Run.Deck,current.Run.Relics);
+                        routes=[];
+                        advice=[];
+                        signature=key;
+                        Plugin.Log($"Choices screen={foreground.GetType().Name} visible={choices.Length}");
+                    }
+                    canvas.QueueRedraw();
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    choices=[];
+                    signature="";
+                    if (retryChoices==0) Plugin.Log("Choice preview unavailable: "+ex);
+                    retryChoices=now+2000;
+                }
+            }
             if (room!=null)
             {
                 try
@@ -286,6 +328,28 @@ internal sealed class Hud
         retryCamp=now+2000;
     }
 
+    void DrawChoices(Vector2 size)
+    {
+        var best=choices[0];
+        bool recommend=best.Score>0;
+        string Title(ChoiceRating x) => choiceScreen is MegaCrit.Sts2.Core.Nodes.Rooms.NEventRoom
+            ? $"#{x.Index} {x.Name}" : x.Name;
+        string header=recommend ? $"{ui["优先考虑"]} · {Title(best)}" : ui["谨慎选择"];
+        if (!panel && choices.Any(x=>x.Unsafe)) header+=$"   ·   {ui["致命风险"]} "+
+            string.Join(" / ",choices.Where(x=>x.Unsafe).Select(Title));
+        Badge(new(size.X/2,110),$"{header}    F9 {ui["详情"]}",Gold,19);
+        int y=151;
+        foreach (var x in choices.OrderBy(c=>panel ? c.Index : 0).Take(panel ? choices.Length : 1))
+        {
+            string score=x.Score?.ToString() ?? "?";
+            string label=panel || !recommend ? $"{Title(x)} · " : "";
+            Badge(new(size.X/2,y),$"{label}{score} · {ui.Format(x.Notes)}",
+                x.Unsafe ? new Color("ff9287") : x==best && recommend ? Mint : Colors.White,16,
+                y>170 && teammates.Length>0 ? Math.Max(160,size.X-650) : size.X-16);
+            y+=35;
+        }
+    }
+
     void DrawCamp(CampPlan plan,Run run,Vector2 size)
     {
         string action=plan.Action switch
@@ -381,6 +445,11 @@ internal sealed class Hud
             var mate = teammates[i];
             Badge(new(size.X-158, 206+i*38), $"{mate.Label}   {ui["生命"]} {mate.Hp}/{mate.Max}",
                 mate.Hp*3 <= mate.Max ? new Color("ff9287") : Mint, 17, 300);
+        }
+        if (choices.Length>0 && Visible(choiceScreen))
+        {
+            DrawChoices(size);
+            return;
         }
         if (camp!=null)
         {

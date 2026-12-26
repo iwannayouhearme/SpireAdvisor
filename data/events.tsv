@@ -1,0 +1,141 @@
+Key	Effects
+ABYSSAL_BATHS.pages.ALL.options.LINGER	Max:MaxHp Loss:Damage
+ABYSSAL_BATHS.pages.INITIAL.options.ABSTAIN	Heal:Heal
+ABYSSAL_BATHS.pages.INITIAL.options.IMMERSE	Max:MaxHp Loss:Damage
+AMALGAMATOR.pages.INITIAL.options.COMBINE_DEFENDS	Remove:2 Unknown
+AMALGAMATOR.pages.INITIAL.options.COMBINE_STRIKES	Remove:2 Unknown
+AROMA_OF_CHAOS.pages.INITIAL.options.LET_GO	Transform:1
+AROMA_OF_CHAOS.pages.INITIAL.options.MAINTAIN_CONTROL	Upgrade:1
+BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_1	Fight Potion:1 Random
+BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_2	Fight Upgrade:2 Random
+BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_3	Fight Relic:1 Random
+BRAIN_LEECH.pages.INITIAL.options.RIP	Loss:RipHpLoss Unknown
+BRAIN_LEECH.pages.INITIAL.options.SHARE_KNOWLEDGE	Random Unknown
+BYRDONIS_NEST.pages.INITIAL.options.EAT	Max:MaxHp
+COLOSSAL_FLOWER.pages.INITIAL.options.EXTRACT_CURRENT_PRIZE_1	Gold:Prize1
+COLOSSAL_FLOWER.pages.INITIAL.options.REACH_DEEPER_1	Loss:5 Unknown
+COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.EXTRACT_CURRENT_PRIZE_2	Gold:Prize2
+COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.REACH_DEEPER_2	Loss:6 Unknown
+COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.EXTRACT_INSTEAD	Gold:Prize3
+COLOSSAL_FLOWER.pages.REACH_DEEPER_2.options.POLLINOUS_CORE	Loss:7 Relic:1
+CRYSTAL_SPHERE.pages.INITIAL.options.PAYMENT_PLAN	Curse:1 Unknown
+CRYSTAL_SPHERE.pages.INITIAL.options.UNCOVER_FUTURE	Pay:UncoverFutureCost Unknown
+DENSE_VEGETATION.pages.INITIAL.options.REST	Heal:Heal Fight
+DENSE_VEGETATION.pages.INITIAL.options.TRUDGE_ON	Gold:Gold Loss:HpLoss
+DOLL_ROOM.pages.INITIAL.options.EXAMINE	Loss:ExamineHpLoss Relic:1 Random
+DOLL_ROOM.pages.INITIAL.options.RANDOM	Relic:1 Random
+DOLL_ROOM.pages.INITIAL.options.TAKE_SOME_TIME	Loss:TakeTimeHpLoss Relic:1 Random
+DOLL_ROOM.pages.TAKE.options.TAKE	Relic:1
+DOORS_OF_LIGHT_AND_DARK.pages.INITIAL.options.DARK	Remove:1
+DOORS_OF_LIGHT_AND_DARK.pages.INITIAL.options.LIGHT	Upgrade:Cards Random
+DROWNING_BEACON.pages.INITIAL.options.BOTTLE	Potion:1
+DROWNING_BEACON.pages.INITIAL.options.CLIMB	Relic:1 MaxLoss:HpLoss
+ENDLESS_CONVEYOR.pages.ALL.options.CAVIAR	Pay:Gold Max:CaviarMaxHp
+ENDLESS_CONVEYOR.pages.ALL.options.CLAM_ROLL	Pay:Gold Heal:ClamRollHeal
+ENDLESS_CONVEYOR.pages.ALL.options.FRIED_EEL	Pay:Gold Random Unknown
+ENDLESS_CONVEYOR.pages.ALL.options.GOLDEN_FYSH	Gold:GoldenFyshGold
+ENDLESS_CONVEYOR.pages.ALL.options.JELLY_LIVER	Pay:Gold Transform:1
+ENDLESS_CONVEYOR.pages.ALL.options.SEAPUNK_SALAD	Pay:Gold Unknown
+ENDLESS_CONVEYOR.pages.ALL.options.SPICY_SNAPPY	Pay:Gold Upgrade:1 Random
+ENDLESS_CONVEYOR.pages.ALL.options.SUSPICIOUS_CONDIMENT	Pay:Gold Potion:1 Random
+ENDLESS_CONVEYOR.pages.INITIAL.options.OBSERVE_CHEF	Upgrade:1 Random
+FIELD_OF_MAN_SIZED_HOLES.pages.INITIAL.options.ENTER_YOUR_HOLE	Enchant:1
+FIELD_OF_MAN_SIZED_HOLES.pages.INITIAL.options.RESIST	Remove:Cards Curse:1
+GRAVE_OF_THE_FORGOTTEN.pages.INITIAL.options.ACCEPT	Relic:1
+GRAVE_OF_THE_FORGOTTEN.pages.INITIAL.options.CONFRONT	Curse:1 Enchant:1
+INFESTED_AUTOMATON.pages.INITIAL.options.STUDY	Random Unknown
+INFESTED_AUTOMATON.pages.INITIAL.options.TOUCH_CORE	Random Unknown
+JUNGLE_MAZE_ADVENTURE.pages.INITIAL.options.JOIN_FORCES	Gold:JoinForcesGold
+JUNGLE_MAZE_ADVENTURE.pages.INITIAL.options.SOLO_QUEST	Gold:SoloGold Loss:SoloHp
+LOST_WISP.pages.INITIAL.options.CLAIM	Curse:1 Relic:1
+LOST_WISP.pages.INITIAL.options.SEARCH	Gold:Gold
+LUMINOUS_CHOIR.pages.INITIAL.options.OFFER_TRIBUTE	Pay:Gold Relic:1 Random
+LUMINOUS_CHOIR.pages.INITIAL.options.REACH_INTO_THE_FLESH	Remove:2 Unknown
+MORPHIC_GROVE.pages.INITIAL.options.GROUP	AllGold Transform:2
+MORPHIC_GROVE.pages.INITIAL.options.LONER	Max:MaxHp
+POTION_COURIER.pages.INITIAL.options.RANSACK	Potion:1 Random
+PUNCH_OFF.pages.INITIAL.options.I_CAN_TAKE_THEM	Fight Unknown
+PUNCH_OFF.pages.INITIAL.options.NAB	Wound Relic:1 Random
+RANWID_THE_ELDER.pages.INITIAL.options.GOLD	Pay:Gold Relic:1 Random
+RANWID_THE_ELDER.pages.INITIAL.options.POTION	LosePotion Relic:1 Random
+RANWID_THE_ELDER.pages.INITIAL.options.RELIC	LoseRelic Relic:2 Random
+REFLECTIONS.pages.INITIAL.options.SHATTER	Curse:1 Unknown
+REFLECTIONS.pages.INITIAL.options.TOUCH_A_MIRROR	Downgrade:2 Upgrade:4 Random
+RELIC_TRADER.pages.INITIAL.options.BOTTOM	LoseRelic Unknown
+RELIC_TRADER.pages.INITIAL.options.MIDDLE	LoseRelic Unknown
+RELIC_TRADER.pages.INITIAL.options.TOP	LoseRelic Unknown
+ROOM_FULL_OF_CHEESE.pages.INITIAL.options.GORGE	Random Unknown
+ROOM_FULL_OF_CHEESE.pages.INITIAL.options.SEARCH	Loss:Damage Relic:1
+ROUND_TEA_PARTY.pages.INITIAL.options.ENJOY_TEA	FullHeal Relic:1
+ROUND_TEA_PARTY.pages.INITIAL.options.PICK_FIGHT	Loss:Damage Relic:1 Random
+SAPPHIRE_SEED.pages.INITIAL.options.EAT	Heal:Heal Upgrade:1
+SAPPHIRE_SEED.pages.INITIAL.options.PLANT	Enchant:1
+SELF_HELP_BOOK.pages.INITIAL.options.READ_ENTIRE_BOOK	Enchant:1
+SELF_HELP_BOOK.pages.INITIAL.options.READ_PASSAGE	Enchant:1
+SELF_HELP_BOOK.pages.INITIAL.options.READ_THE_BACK	Enchant:1
+SLIPPERY_BRIDGE.pages.HOLD_ON_0.options.HOLD_ON_1	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.HOLD_ON_1.options.HOLD_ON_2	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.HOLD_ON_2.options.HOLD_ON_3	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.HOLD_ON_3.options.HOLD_ON_4	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.HOLD_ON_4.options.HOLD_ON_5	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.HOLD_ON_5.options.HOLD_ON_6	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.HOLD_ON_6.options.HOLD_ON_LOOP	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.HOLD_ON_LOOP.options.HOLD_ON_LOOP	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.INITIAL.options.HOLD_ON_0	Loss:HpLoss Random Unknown
+SPIRALING_WHIRLPOOL.pages.INITIAL.options.DRINK	Heal:Heal
+SPIRALING_WHIRLPOOL.pages.INITIAL.options.REACH_IN	Curse:1 Relic:1 Random
+SPIRIT_GRAFTER.pages.INITIAL.options.LET_IT_IN	Heal:LetItInHealAmount Unknown
+SPIRIT_GRAFTER.pages.INITIAL.options.REJECTION	Loss:RejectionHpLoss Upgrade:1
+STONE_OF_ALL_TIME.pages.INITIAL.options.LIFT	LosePotion Max:DrinkMaxHpGain
+STONE_OF_ALL_TIME.pages.INITIAL.options.PUSH	Loss:PushHpLoss Enchant:1
+SUNKEN_STATUE.pages.INITIAL.options.DIVE_INTO_WATER	Gold:Gold Loss:HpLoss
+SUNKEN_STATUE.pages.INITIAL.options.GRAB_SWORD	Relic:1
+SUNKEN_TREASURY.pages.INITIAL.options.FIRST_CHEST	Gold:SmallChestGold
+SUNKEN_TREASURY.pages.INITIAL.options.SECOND_CHEST	Gold:LargeChestGold Curse:1
+SYMBIOTE.pages.INITIAL.options.APPROACH	Enchant:1
+SYMBIOTE.pages.INITIAL.options.KILL_WITH_FIRE	Transform:1
+TABLET_OF_TRUTH.pages.DECIPHER.options.GIVE_UP	Leave
+TABLET_OF_TRUTH.pages.DECIPHER_1.options.DECIPHER	MaxLoss:DecipherMaxHpLoss Upgrade:1 Random
+TABLET_OF_TRUTH.pages.DECIPHER_2.options.DECIPHER	MaxLoss:DecipherMaxHpLoss Upgrade:1 Random
+TABLET_OF_TRUTH.pages.DECIPHER_3.options.DECIPHER	MaxLoss:DecipherMaxHpLoss Upgrade:1 Random
+TABLET_OF_TRUTH.pages.DECIPHER_4.options.DECIPHER	MaxLoss:DecipherMaxHpLoss UpgradeAll
+TABLET_OF_TRUTH.pages.INITIAL.options.DECIPHER_1	MaxLoss:DecipherMaxHpLoss Upgrade:1 Random
+TABLET_OF_TRUTH.pages.INITIAL.options.SMASH	Heal:SmashHPGain
+TEA_MASTER.pages.INITIAL.options.BONE_TEA	Pay:BoneTeaCost Unknown
+TEA_MASTER.pages.INITIAL.options.EMBER_TEA	Pay:EmberTeaCost Unknown
+THE_FUTURE_OF_POTIONS.pages.INITIAL.options.POTION	LosePotion Unknown
+THE_LANTERN_KEY.pages.INITIAL.options.KEEP_THE_KEY	Fight Unknown
+THE_LANTERN_KEY.pages.INITIAL.options.RETURN_THE_KEY	Gold:Gold
+THE_LEGENDS_WERE_TRUE.pages.INITIAL.options.NAB_THE_MAP	Relic:1
+THE_LEGENDS_WERE_TRUE.pages.INITIAL.options.SLOWLY_FIND_AN_EXIT	Loss:Damage Potion:1 Random
+THIS_OR_THAT.pages.INITIAL.options.ORNATE	Curse:1 Relic:1 Random
+THIS_OR_THAT.pages.INITIAL.options.PLAIN	Gold:Gold Loss:HpLoss
+TINKER_TIME.pages.CHOOSE_RIDER.options.CHAOS	Random Unknown
+TINKER_TIME.pages.CHOOSE_RIDER.options.IMPROVEMENT	Upgrade:1 Random
+TRASH_HEAP.pages.INITIAL.options.DIVE_IN	Loss:HpLoss Relic:1 Random
+TRASH_HEAP.pages.INITIAL.options.GRAB	Gold:Gold Unknown
+TRIAL.pages.MERCHANT.options.GUILTY	Curse:1 Relic:2 Random
+TRIAL.pages.MERCHANT.options.INNOCENT	Curse:1 Upgrade:2
+TRIAL.pages.NOBLE.options.GUILTY	Heal:10
+TRIAL.pages.NOBLE.options.INNOCENT	Curse:1 Gold:300
+TRIAL.pages.NONDESCRIPT.options.GUILTY	Curse:1 Unknown
+TRIAL.pages.NONDESCRIPT.options.INNOCENT	Curse:1 Transform:2
+UNREST_SITE.pages.INITIAL.options.KILL	MaxLoss:MaxHpLoss Relic:1 Random
+UNREST_SITE.pages.INITIAL.options.REST	FullHeal Curse:1
+WAR_HISTORIAN_REPY.pages.INITIAL.options.UNLOCK_CAGE	LoseRelic Relic:1
+WAR_HISTORIAN_REPY.pages.INITIAL.options.UNLOCK_CHEST	LoseRelic Potion:2 Relic:2 Random
+WATERLOGGED_SCRIPTORIUM.pages.INITIAL.options.BLOODY_INK	Max:6
+WATERLOGGED_SCRIPTORIUM.pages.INITIAL.options.PRICKLY_SPONGE	Pay:PricklySpongeGold Enchant:Cards
+WATERLOGGED_SCRIPTORIUM.pages.INITIAL.options.TENTACLE_QUILL	Pay:Gold Enchant:1
+WELCOME_TO_WONGOS.pages.INITIAL.options.BARGAIN_BIN	Pay:BargainBinCost Relic:1 Random
+WELCOME_TO_WONGOS.pages.INITIAL.options.FEATURED_ITEM	Pay:FeaturedItemCost Relic:1
+WELCOME_TO_WONGOS.pages.INITIAL.options.LEAVE	Downgrade:1 Random
+WELCOME_TO_WONGOS.pages.INITIAL.options.MYSTERY_BOX	Pay:MysteryBoxCost Unknown
+WELLSPRING.pages.INITIAL.options.BATHE	Remove:1 Curse:BatheCurses
+WELLSPRING.pages.INITIAL.options.BOTTLE	Potion:1 Random
+WHISPERING_HOLLOW.pages.INITIAL.options.GOLD	Pay:Gold Potion:2 Random
+WHISPERING_HOLLOW.pages.INITIAL.options.HUG	Loss:HpLoss Transform:1
+WOOD_CARVINGS.pages.INITIAL.options.SNAKE	Enchant:1
+ZEN_WEAVER.pages.INITIAL.options.ARACHNID_ACUPUNCTURE	Pay:ArachnidAcupunctureCost Remove:2
+ZEN_WEAVER.pages.INITIAL.options.BREATHING_TECHNIQUES	Pay:BreathingTechniquesCost Unknown
+ZEN_WEAVER.pages.INITIAL.options.EMOTIONAL_AWARENESS	Pay:EmotionalAwarenessCost Remove:1

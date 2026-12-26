@@ -126,6 +126,32 @@ public sealed class UiText
 联动就绪|Synergy active|連携成立|연계 가능|Sinergia ativa|Synergie active
 可补收益牌|Look for payoffs|活用札候補|연계 카드 보강|Buscar sinergia|Chercher une synergie
 可补启动牌|Look for enablers|起動札候補|시동 카드 보강|Buscar ativador|Chercher une amorce
+谨慎选择|Review risks|慎重に選択|신중히 선택|Avalie os riscos|Évaluer les risques
+随机效果|Random outcome|ランダム効果|무작위 효과|Efeito aleatório|Effet aléatoire
+致命风险|Lethal risk|致死リスク|사망 위험|Risco fatal|Risque mortel
+稀有度估分|Rarity estimate|レア度評価|희귀도 추정|Estimativa por raridade|Estimation par rareté
+已持有|Already owned|所持済み|이미 보유|Já possui|Déjà obtenu
+最大生命|Max HP|最大HP|최대 체력|PV máximos|PV max
+无法获金|No gold gain|ゴールド獲得不可|골드 획득 불가|Sem ganho de ouro|Aucun gain d’or
+金币收益|Gold gain|ゴールド獲得|골드 획득|Ganho de ouro|Gain d’or
+禁用药水|No new potions|ポーション入手不可|포션 획득 불가|Sem novas poções|Aucune nouvelle potion
+敌方力量|Enemy Strength|敵の筋力|적 힘|Força inimiga|Force ennemie
+费用随机|Random costs|ランダムコスト|무작위 비용|Custos aleatórios|Coûts aléatoires
+诅咒|Curse|呪い|저주|Maldição|Malédiction
+失去遗物|Lose relic|レリック喪失|유물 상실|Perder relíquia|Perdre une relique
+失去药水|Lose potion|ポーション喪失|포션 상실|Perder poção|Perdre une potion
+无药水空位|Potion slots full|ポーション枠なし|포션 슬롯 가득 참|Sem espaço para poções|Emplacements pleins
+药水|Potion|ポーション|포션|Poção|Potion
+升级|Upgrade|強化|강화|Melhorar|Améliorer
+降级|Downgrade|弱化|강화 해제|Rebaixar|Dégrader
+附魔|Enchant|エンチャント|부여|Encantar|Enchanter
+受伤牌|Wound card|負傷カード|부상 카드|Carta de Ferida|Carte Blessure
+战斗风险|Combat risk|戦闘リスク|전투 위험|Risco de combate|Risque de combat
+离开|Leave|去る|떠나기|Sair|Partir
+变化|Transform|変化|변화|Transformar|Transformer
+出牌受限|Play limit|プレイ枚数制限|사용 제한|Limite de cartas|Limite de cartes
+过牌受限|Draw limit|ドロー制限|드로우 제한|Compra limitada|Pioche limitée
+首回合能量减少|Less energy on turn one|初ターンのエナジー減少|첫 턴 에너지 감소|Menos energia no primeiro turno|Moins d’énergie au premier tour
 遗物|Relic|レリック|유물|Relíquia|Relique
 遗物联动|Relic synergy|レリック連携|유물 시너지|Sinergia de relíquias|Synergie de reliques
 团队|Team|チーム|팀|Equipe|Équipe

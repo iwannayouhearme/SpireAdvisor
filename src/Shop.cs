@@ -67,7 +67,7 @@ public static class Shop
                 case ShopKind.Relic:
                     if (run.Relics.Contains(o.Model)) return null;
                     int matches = deck.Count(x=>CardCatalog.SupportsOwned(o.Model,x.Spec,x.Card,run));
-                    int value = o.Rarity switch { "Rare"=>20, "Uncommon"=>16, "Common"=>13, "Shop"=>15, _=>10 };
+                    int value = RelicValue.Base(o.Rarity);
                     if (o.Model=="MEMBERSHIP_CARD" && run.Act==1) return new(o,28,"后续折扣");
                     if (o.Model=="BLOOD_VIAL" && run.Hp*2<run.MaxHp) return new(o,25,"低血防御");
                     return new(o,value+Math.Min(18,6*matches),matches>0?"遗物联动":"持续收益");
