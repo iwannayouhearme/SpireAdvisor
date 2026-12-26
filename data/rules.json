@@ -1,0 +1,108 @@
+{
+  "Character": "铁甲战士",
+  "Needs": {
+    "输出": 4,
+    "防御": 5,
+    "过牌": 2,
+    "能量": 1,
+    "成长": 2
+  },
+  "ShopCost": 100,
+  "PreferredNodes": { "露营包": "篝火" },
+  "RelicTags": {
+    "护符": "诅咒",
+    "拳套": "多段"
+  },
+  "Cards": {
+    "strike": {
+      "Name": "打击",
+      "Value": 32,
+      "Role": "基础",
+      "Stats": {
+        "输出": 1
+      },
+      "Builds": {},
+      "Tags": [],
+      "Partner": null
+    },
+    "block": {
+      "Name": "防御",
+      "Value": 39,
+      "Role": "基础",
+      "Stats": {
+        "防御": 2
+      },
+      "Builds": {},
+      "Tags": [],
+      "Partner": null
+    },
+    "power": {
+      "Name": "蓄力",
+      "Value": 48,
+      "Role": "启动",
+      "Stats": {
+        "成长": 2
+      },
+      "Builds": {
+        "力量流": 45
+      },
+      "Tags": [
+        "力量"
+      ],
+      "Partner": "多段"
+    },
+    "combo": {
+      "Name": "连击",
+      "Value": 40,
+      "Role": "收益",
+      "Stats": {
+        "输出": 2
+      },
+      "Builds": {
+        "力量流": 20
+      },
+      "Tags": [
+        "多段"
+      ],
+      "Partner": "力量"
+    },
+    "burn": {
+      "Name": "燃尽",
+      "Value": 55,
+      "Role": "核心",
+      "Stats": {
+        "过牌": 2
+      },
+      "Builds": {
+        "消耗流": 50
+      },
+      "Tags": [
+        "消耗"
+      ],
+      "Partner": null
+    },
+    "curse": {
+      "Name": "负担",
+      "Value": -5,
+      "Role": "负面",
+      "Stats": {},
+      "Builds": {},
+      "Tags": [
+        "诅咒"
+      ],
+      "Partner": null
+    },
+    "draw": {
+      "Name": "整备",
+      "Value": 50,
+      "Role": "辅助",
+      "Stats": {
+        "过牌": 2,
+        "能量": 1
+      },
+      "Builds": {},
+      "Tags": [],
+      "Partner": null
+    }
+  }
+}

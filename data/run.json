@@ -1,0 +1,101 @@
+{
+  "Character": "铁甲战士",
+  "Act": 1,
+  "Floor": 7,
+  "Hp": 65,
+  "MaxHp": 80,
+  "Gold": 120,
+  "Relics": [],
+  "Deck": [
+    {
+      "Id": "c0",
+      "Type": "strike",
+      "Upgraded": false
+    },
+    {
+      "Id": "c1",
+      "Type": "strike",
+      "Upgraded": true
+    },
+    {
+      "Id": "c2",
+      "Type": "block",
+      "Upgraded": false
+    },
+    {
+      "Id": "c3",
+      "Type": "power",
+      "Upgraded": false
+    },
+    {
+      "Id": "c4",
+      "Type": "burn",
+      "Upgraded": false
+    },
+    {
+      "Id": "c5",
+      "Type": "curse",
+      "Upgraded": false
+    }
+  ],
+  "Rewards": [
+    {
+      "Id": "r0",
+      "Type": "combo"
+    },
+    {
+      "Id": "r1",
+      "Type": "draw"
+    },
+    {
+      "Id": "r2",
+      "Type": "strike"
+    }
+  ],
+  "Removable": [
+    "c0",
+    "c1",
+    "c2",
+    "c5"
+  ],
+  "CanSkip": true,
+  "Position": "start",
+  "Map": {
+    "start": {
+      "Kind": "起点",
+      "Next": [
+        "a",
+        "b"
+      ]
+    },
+    "a": {
+      "Kind": "商店",
+      "Next": [
+        "c",
+        "d"
+      ]
+    },
+    "b": {
+      "Kind": "战斗",
+      "Next": [
+        "d"
+      ]
+    },
+    "c": {
+      "Kind": "篝火",
+      "Next": [
+        "end"
+      ]
+    },
+    "d": {
+      "Kind": "精英",
+      "Next": [
+        "end"
+      ]
+    },
+    "end": {
+      "Kind": "首领",
+      "Next": []
+    }
+  }
+}

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/SpireAdvisor.csproj" />
+  <Project Path="tests/Advisor.Tests.csproj" />
+</Solution>
