@@ -9,7 +9,8 @@ public record Run(string Character, int Act, int Floor, int Hp, int MaxHp, int G
     bool CanSkip, string Position, Dictionary<string, Node> Map, string? Target = null,
     int? UniformDraw = null, string? KeyCardId = null);
 public record Profile(string Name, int Value, string Role, string[] Tags,
-    Dictionary<string, int> Stats, Dictionary<string, int> Builds, string? Partner = null);
+    Dictionary<string, int> Stats, Dictionary<string, int> Builds, string? Partner = null,
+    CardSpec? Spec = null);
 public record Rules(string Character, Dictionary<string, Profile> Cards,
     Dictionary<string, string> RelicTags, Dictionary<string, int> Needs, int ShopCost,
     Dictionary<string, string> PreferredNodes)
@@ -30,5 +31,9 @@ public record Rules(string Character, Dictionary<string, Profile> Cards,
             throw new InvalidDataException("卡牌实例 Id 重复");
     }
 }
-public record Advice(string Id, string Name, int Score, string Reason);
-public record Analysis(Dictionary<string,int> Builds, Dictionary<string,int> Stats, string[] Missing);
+public record Advice(string Id, string Name, int Score, string Reason, string Role = "", string Highlight = "");
+public record Analysis(Dictionary<string,int> Builds, Dictionary<string,int> Stats, string[] Missing)
+{
+    public BuildDetail[] Details { get; init; } = [];
+}
+public record BuildDetail(string Name, int Percent, int Sources, int Relics, int Payoffs, string Hint);

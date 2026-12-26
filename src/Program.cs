@@ -7,7 +7,7 @@ var run = Rules.Read<Run>(args.FirstOrDefault() ?? "data/run.json");
 if (args.Length > 1) run = run with { Target = args[1] == "自动" ? null : args[1] };
 rules.Validate(run);
 var engine = new Advisor(rules);
-var state = engine.Analyze(run.Deck);
+var state = engine.Analyze(run.Deck,run.Relics);
 Console.WriteLine($"{run.Character} · 第{run.Act}幕 第{run.Floor}层 · 目标 {run.Target ?? "自动"}");
 Console.WriteLine(state.Builds.Count == 0 ? "方向未定" :
     string.Join("  ", state.Builds.Select(b => $"{b.Key} {b.Value}%")));

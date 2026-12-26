@@ -22,6 +22,59 @@ public sealed class UiText
 
     // zh | en | ja | ko | pt | fr
     const string Rows = """
+即时战力|Combat readiness|即戦力|전투력|Força imediata|Force immédiate
+短板已补齐|Needs covered|弱点なし|약점 없음|Sem lacunas|Besoins couverts
+短板|Needs|不足|부족|Faltas|Besoins
+群攻|AoE|全体攻撃|광역|Área|Zone
+临近精英|Elite ahead|エリート間近|엘리트 임박|Elite à frente|Élite proche
+临近首领|Boss ahead|ボス間近|보스 임박|Chefe à frente|Boss proche
+首领成长|Boss scaling|ボス戦の成長|보스 성장|Escala contra chefe|Progression face au boss
+首领防御|Boss defense|ボス戦の防御|보스 방어|Defesa contra chefe|Défense face au boss
+流派组件|Synergy|構築パーツ|덱 연계|Sinergia|Synergie
+过渡饱和|Redundant|過剰|과잉|Redundante|Superflu
+普通过渡|Filler|つなぎ|임시|Provisória|Transition
+输出过渡|Early damage|火力補強|공격 보강|Dano imediato|Dégâts immédiats
+防御过渡|Early defense|防御補強|방어 보강|Defesa imediata|Défense immédiate
+群攻过渡|AoE coverage|全体攻撃補強|광역 보강|Dano em área|Dégâts de zone
+未过门槛|Below pick threshold|基準未達|기준 미달|Abaixo do limiar|Seuil non dépassé
+灵魂流|Souls|ソウル|영혼|Almas|Âmes
+启动组件|Enabler|起動札|시동 카드|Ativador|Amorce
+收益组件|Payoff|活用札|연계 카드|Sinergia|Synergie
+辅助|Utility|補助|보조|Suporte|Soutien
+缺少启动牌|Missing enabler|起動札不足|시동 카드 부족|Falta ativador|Amorce manquante
+自伤风险|Self-damage risk|自傷リスク|자해 위험|Risco de autolesão|Risque de blessure
+低血防御|Low HP defense|低HP時の守り|저체력 방어|Defesa com PV baixo|Défense à PV faibles
+群体输出|Area damage|全体攻撃|광역 피해|Dano em área|Dégâts de zone
+后期成长|Late scaling|終盤の成長|후반 성장|Escala tardia|Progression tardive
+充能球冲突|Orb conflict|オーブ競合|구체 충돌|Conflito de orbes|Conflit d’orbes
+星星不足|Low star supply|星不足|별 부족|Poucas estrelas|Manque d’étoiles
+费用压力|Cost pressure|コスト負担|비용 부담|Custo elevado|Coût élevé
+加快循环|Faster cycling|回転加速|순환 가속|Ciclo rápido|Cycle accéléré
+遗物升级|Relic upgrade|レリック強化|유물 강화|Melhoria de relíquia|Amélioration de relique
+毒流|Poison|毒|독|Veneno|Poison
+小刀流|Shivs|ナイフ|단도|Adagas|Surins
+弃牌流|Discard|捨て札|버리기|Descarte|Défausse
+敏捷流|Dexterity|敏捷性|민첩|Destreza|Dextérité
+技能流|Skills|スキル|스킬|Habilidades|Compétences
+虚弱流|Weak|脱力|약화|Fraqueza|Faiblesse
+打击流|Strikes|ストライク|타격|Golpes|Frappes
+攻击连打流|Attack chain|連続攻撃|연속 공격|Ataques em série|Enchaînement
+闪电流|Lightning|ライトニング|전기|Raio|Foudre
+冰霜流|Frost|フロスト|냉기|Gelo|Givre
+黑暗流|Dark|ダーク|암흑|Trevas|Ténèbres
+玻璃流|Glass|ガラス|유리|Vidro|Verre
+充能球流|Orbs|オーブ|구체|Orbes|Orbes
+状态流|Status|状態異常|상태이상|Estado|Statuts
+零费流|Zero cost|ゼロコスト|0비용|Custo zero|Coût nul
+能力流|Powers|パワー|파워|Poderes|Pouvoirs
+等离子流|Plasma|プラズマ|플라스마|Plasma|Plasma
+灾厄流|Doom|破滅|파멸|Ruína|Fatalité
+奥斯提流|Osty attacks|オスティ攻撃|오스티 공격|Ataques de Osty|Attaques d’Osty
+虚无流|Ethereal|エセリアル|휘발성|Etéreo|Éthéré
+高费流|High cost|高コスト|고비용|Custo alto|Coût élevé
+减益流|Debuffs|弱体効果|디버프|Penalidades|Malus
+无色流|Colorless|無色|무색|Incolor|Incolore
+生成流|Creation|生成|생성|Criação|Création
 拿牌门槛|Pick threshold|獲得基準|획득 기준|Limiar de escolha|Seuil de sélection
 不推荐拿牌|Skip this reward|今回はスキップ推奨|카드 획득 비추천|Melhor não pegar cartas|Mieux vaut passer
 优先考虑|Pick|おすすめ|추천|Escolha|Choix conseillé
@@ -38,7 +91,6 @@ public sealed class UiText
 生命|HP|HP|체력|PV|PV
 通用|General|汎用|범용|Geral|Polyvalent
 力量流|Strength|筋力|힘|Força|Force
-毒流|Poison|毒|독|Veneno|Poison
 厄运流|Doom|破滅|파멸|Ruína|Fatalité
 召唤流|Summon|召喚|소환|Invocação|Invocation
 锻造流|Forge|鍛造|제련|Forja|Forge
@@ -63,6 +115,13 @@ public sealed class UiText
 前期输出|Early damage|序盤火力|초반 피해|Dano inicial|Dégâts initiaux
 已有流派|Archetype fit|相性|덱 적합도|Afinidade|Affinité
 卡牌联动|Card synergy|カード連携|카드 시너지|Sinergia de cartas|Synergie de cartes
+数值效率|Card efficiency|コスト効率|카드 효율|Eficiência|Efficacité
+主流派|Primary|主軸|주 전략|Principal|Principal
+副流派|Secondary|副軸|보조 전략|Secundário|Secondaire
+联动就绪|Synergy active|連携成立|연계 가능|Sinergia ativa|Synergie active
+可补收益牌|Look for payoffs|活用札候補|연계 카드 보강|Buscar sinergia|Chercher une synergie
+可补启动牌|Look for enablers|起動札候補|시동 카드 보강|Buscar ativador|Chercher une amorce
+遗物|Relic|レリック|유물|Relíquia|Relique
 遗物联动|Relic synergy|レリック連携|유물 시너지|Sinergia de relíquias|Synergie de reliques
 团队|Team|チーム|팀|Equipe|Équipe
 综合|Balanced|バランス|균형|Equilibrada|Équilibré

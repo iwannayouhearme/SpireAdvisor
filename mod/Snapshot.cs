@@ -12,6 +12,10 @@ internal record Snapshot(Run Run, Rules Rules, Dictionary<CardModel,string> Ids)
 
     static Profile Describe(CardModel c)
     {
+        if (CardCatalog.All.TryGetValue(c.Id.Entry, out var spec))
+            return spec.Profile(c.TitleLocString.GetFormattedText());
+
+        // New cards and third-party cards retain the generic fallback.
         var vars = c.DynamicVars.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var stats = new Dictionary<string,int>();
         var builds = new Dictionary<string,int>();
@@ -33,17 +37,6 @@ internal record Snapshot(Run Run, Rules Rules, Dictionary<CardModel,string> Ids)
         }
         if (c.Keywords.Contains(CardKeyword.Exhaust)) builds.TryAdd("消耗流", 8);
         if (vars.Contains("Vulnerable")) builds.TryAdd("易伤流", 12);
-        if (c.Id.Entry == "SETUP_STRIKE")
-        {
-            builds["力量流"] = 12;
-            tags.Add("Strength");
-            stats.Remove("成长"); // 只在当回合生效
-        }
-        if (c.Id.Entry == "BLOOD_WALL")
-        {
-            builds["自伤流"] = 20;
-            builds["防御流"] = 15;
-        }
         if (c.Rarity != CardRarity.Basic && builds.Count == 0)
         {
             if (stats.ContainsKey("防御")) builds["防御流"] = 10;

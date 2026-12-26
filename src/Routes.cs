@@ -11,10 +11,10 @@ public static class Routes
     static Member Prepare((Run Run, Rules Rules) input)
     {
         var (run, rules) = input;
-        var state = new Advisor(rules).Analyze(run.Deck);
+        var state = new Advisor(rules).Analyze(run.Deck,run.Relics);
         var weakness = state.Missing.Count(k => k is "防御" or "输出");
         int targets = run.Deck.Count(c => !c.Upgraded && rules.Cards.TryGetValue(c.Type, out var p)
-            && p.Builds.Count > 0);
+            && p.Spec?.Basic != true && p.Builds.Count > 0);
         return new(run, rules, weakness, state.Missing.Length,
             new(run.Hp * 100 / run.MaxHp, run.Gold, targets, 0, 0, 0));
     }
