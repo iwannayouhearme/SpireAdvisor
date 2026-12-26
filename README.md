@@ -2,7 +2,7 @@
 
 《杀戮尖塔 2》单人构筑助手的离线原型。当前读取模拟 JSON，尚未接入游戏。卡名、遗物、规则和地图均为演示数据。
 
-[开发任务与验收标准](tasks/development.md) · [模拟对局](data/run.json) · [评分规则](data/rules.json)
+[模拟对局](data/run.json) · [评分规则](data/rules.json)
 
 ## 本地运行
 

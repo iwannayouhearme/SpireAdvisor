@@ -1,4 +1,5 @@
 .sdk/
+/tasks/
 .dotnet/
 .nuget/
 **/bin/
