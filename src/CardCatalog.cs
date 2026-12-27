@@ -118,7 +118,7 @@ public static class CardCatalog
         ["GAMBLING_CHIP"]="弃牌流", ["CRACKED_CORE"]="闪电流", ["DATA_DISK"]="集中流",
         ["SYMBIOTIC_VIRUS"]="黑暗流", ["FENCING_MANUAL"]="锻造流", ["FUNERARY_MASK"]="灵魂流",
         ["DIVINE_DESTINY"]="星星流", ["DIVINE_RIGHT"]="星星流", ["LUNAR_PASTRY"]="星星流",
-        ["BIG_HAT"]="虚无流", ["INFUSED_CORE"]="闪电流"
+        ["BIG_HAT"]="虚无流", ["INFUSED_CORE"]="闪电流", ["PHYLACTERY_UNBOUND"]="召唤流"
     };
 
     static bool Benefits(string relic, CardSpec c, Run run, CardNumbers n, int cost, bool removing, bool upgraded) => relic switch
@@ -160,6 +160,15 @@ public static class CardCatalog
         "EMOTION_CHIP" or "METRONOME" or "GOLD_PLATED_CABLES" or "RUNIC_CAPACITOR" => c.Provides.Contains("充能球流"),
         "SHURIKEN" or "KUNAI" or "ORNAMENTAL_FAN" or "KUSARIGAMA" or "NUNCHAKU" =>
             c.Type=="Attack" && cost is 0 or 1 || c.Provides.Contains("小刀流"),
+        "INTIMIDATING_HELMET" => cost >= 2,
+        "INK_BOTTLE" or "IRON_CLUB" => c.Has("cycle") || cost == 0,
+        "ODDLY_SMOOTH_STONE" => c.Has("block"),
+        "GREMLIN_HORN" => c.Has("aoe"),
+        "HAND_DRILL" => c.Type=="Attack" && n.Total >= 10,
+        "RIPPLE_BASIN" => c.Type=="Skill" && c.Has("block"),
+        "LAVA_LAMP" => !upgraded && c.UpgradeBonus >= 9,
+        "RAINBOW_RING" => c.Has("power"),
+        "POCKETWATCH" => cost >= 2 && !c.Has("discount"),
         _ => false
     };
 

@@ -87,6 +87,24 @@ public static class Choices
                     case "FIDDLE": Add("过牌受限",-Math.Min(18,deck.Count(x=>x.Spec.Has("draw"))*5)); break;
                     case "BREAD": Add("首回合能量减少",-5); break;
                     case "POTION_BELT" when run.Relics.Contains("SOZU"): Add("禁用药水",-30); break;
+                    case "LEES_WAFFLE": Add(low?"低血防御":"最大生命",low?18:10); break;
+                    case "LIZARD_TAIL": Add("低血防御",low?18:12); break;
+                    case "LOOMING_FRUIT" or "NUTRITIOUS_OYSTER": Add("最大生命",low?12:8); break;
+                    case "MEAL_TICKET": Add("商店回血",low?14:8); break;
+                    case "PLANISPHERE": Add("事件回血",low?12:7); break;
+                    case "MAW_BANK": Add(run.Relics.Contains("ECTOPLASM")?"无法获金":"金币收益",
+                        run.Relics.Contains("ECTOPLASM")?-20:run.Act==1?14:6); break;
+                    case "LUCKY_FYSH": Add(run.Relics.Contains("ECTOPLASM")?"无法获金":"金币收益",
+                        run.Relics.Contains("ECTOPLASM")?-15:8); break;
+                    case "NEOWS_TALISMAN" or "POMANDER" when upgradeable>0: Add("升级",8); break;
+                    case "PHIAL_HOLSTER": Add(run.Relics.Contains("SOZU")?"禁用药水":"药水储备",
+                        run.Relics.Contains("SOZU")?-24:10); break;
+                    case "RING_OF_THE_DRAKE" or "PAELS_BLOOD" or "PENDULUM" or "POLLINOUS_CORE": Add("过牌",9); break;
+                    case "ORICHALCUM" or "HORN_CLEAT" or "CAPTAINS_WHEEL" or "ANCHOR": Add(low?"低血防御":"防御",low?13:8); break;
+                    case "TUNGSTEN_ROD": Add("减伤",14); break;
+                    case "REGAL_PILLOW" or "ETERNAL_FEATHER": Add(low?"低血防御":"持续收益",low?12:7); break;
+                    case "PANTOGRAPH": Add(low?"低血防御":"持续收益",low?13:8); break;
+                    case "BLACK_STAR": Add("持续收益",run.Act==1?12:6); break;
                 }
             }
 

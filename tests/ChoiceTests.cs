@@ -100,7 +100,7 @@ public sealed class ChoiceTests
     [Fact]
     public void LocalTablesAndSixLanguages()
     {
-        Assert.Equal(140,Choices.Events.Count);
+        Assert.Equal(161,Choices.Events.Count);
         Assert.Equal(306,Choices.Relics.Count);
         var options=Choices.Events.Select(pair=>Event(pair.Key) with {
             Values=pair.Value.Select(x=>x.Split(':')).Where(x=>x.Length==2)
@@ -115,7 +115,18 @@ public sealed class ChoiceTests
             Assert.DoesNotMatch("[一-龥]",en.Format(result.Notes));
         }
         foreach(string lang in new[]{"en","ko","ja","fr","pt"})
-        foreach(string term in new[]{"随机效果","致命风险","谨慎选择","稀有度估分","费用随机","战斗风险"})
+        foreach(string term in new[]{"随机效果","致命风险","谨慎选择","稀有度估分","费用随机","战斗风险","减伤","商店回血","事件回血","其他可选","商店失效"})
             Assert.NotEqual(term,new UiText(lang)[term]);
+    }
+
+    [Fact]
+    public void ExpandedEventsAndRelicRules()
+    {
+        Assert.Contains("离开",Rank(Local(),Event("ABYSSAL_BATHS.pages.ALL.options.EXIT_BATHS"))[0].Notes);
+        Assert.Contains("附魔 ×1",Rank(Local(),Event("SPIRALING_WHIRLPOOL.pages.INITIAL.options.OBSERVE"))[0].Notes);
+        Assert.Contains("遗物",Rank(Local(),Event("HUNGRY_FOR_MUSHROOMS.pages.INITIAL.options.BIG_MUSHROOM"))[0].Notes);
+        Assert.Contains("减伤",Rank(Local(),Relic("TUNGSTEN_ROD"))[0].Notes);
+        Assert.Contains("低血防御",Rank(Local(10),Relic("LEES_WAFFLE"))[0].Notes);
+        Assert.True(Rank(Local() with {Relics=["SOZU"]},Relic("PHIAL_HOLSTER"))[0].Score<0);
     }
 }

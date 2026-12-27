@@ -221,4 +221,22 @@ public class AdvisorTests
         Assert.Contains("可消费商店1", result.Reason);
         Assert.Equal("综合/保守/高收益", result.Mode);
     }
+
+    [Fact]
+    public void RoutePrefersTreasureAndAncientOverUnknown()
+    {
+        var map = new Dictionary<string, Node>
+        {
+            ["start"] = new("起点", ["t", "u"]),
+            ["t"] = new("宝箱", ["end"]),
+            ["u"] = new("未知", ["end"]),
+            ["end"] = new("首领", [])
+        };
+        var best = Routes.Plan(run with { Map = map }, rules).First();
+        Assert.Contains("t", best.Path);
+        map["start"] = new("起点", ["a", "u"]);
+        map["a"] = new("先古之民", ["end"]);
+        best = Routes.Plan(run with { Map = map }, rules).First();
+        Assert.Contains("a", best.Path);
+    }
 }

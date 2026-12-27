@@ -95,7 +95,13 @@ internal record Snapshot(Run Run, Rules Rules, Dictionary<CardModel,string> Ids)
             skip && options.Length > 0, position, graph, target);
         var rules = new Rules(hero, profiles, new() { ["VAJRA"]="Strength" },
             new() { ["输出"]=5, ["防御"]=5, ["过牌"]=2, ["能量"]=1, ["成长"]=1 }, 100,
-            new() { ["PANTOGRAPH"]="首领", ["REGAL_PILLOW"]="篝火", ["MEMBERSHIP_CARD"]="商店" });
+            new()
+            {
+                ["PANTOGRAPH"]="首领", ["REGAL_PILLOW"]="篝火", ["ETERNAL_FEATHER"]="篝火",
+                ["MEMBERSHIP_CARD"]="商店", ["MEAL_TICKET"]="商店",
+                ["PLANISPHERE"]="未知", ["JUZU_BRACELET"]="未知",
+                ["BLACK_STAR"]="精英", ["WHITE_BEAST_STATUE"]="战斗"
+            });
         return new(run, rules, ids);
     }
 }

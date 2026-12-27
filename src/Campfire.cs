@@ -32,15 +32,16 @@ public sealed record UpgradeChange(string Field, int Before, int After)
 }
 
 public enum CampAction { None, Rest, Smith }
-public sealed record CampOptions(bool CanRest,int Heal,int SmithCount,string[] Eligible);
+public sealed record CampOptions(bool CanRest,int Heal,int SmithCount,string[] Eligible,string[]? Extras=null);
 public sealed record UpgradePick(string Id,string Name,int Score,UpgradeChange[] Changes,string Build,string Reason);
-public sealed record CampPlan(CampAction Action,int Heal,int Count,UpgradePick[] Priority,string Reason,string Threat);
+public sealed record CampPlan(CampAction Action,int Heal,int Count,UpgradePick[] Priority,string Reason,string Threat,string[]? Extras=null);
 
 public static class Campfire
 {
     public static CampPlan Plan(Run run, Rules rules, CampOptions options)
     {
-        if (run.MaxHp<=0 || run.Hp<=0) return new(CampAction.None,0,0,[],"暂无建议","");
+        var extras=options.Extras ?? [];
+        if (run.MaxHp<=0 || run.Hp<=0) return new(CampAction.None,0,0,[],"暂无建议","",extras);
         int heal=options.CanRest ? Math.Clamp(options.Heal,0,Math.Max(0,run.MaxHp-run.Hp)) : 0;
         var analysis=new Advisor(rules).Analyze(run.Deck,run.Relics);
         var ready=Readiness.Assess(run,rules,analysis);
@@ -85,8 +86,8 @@ public static class Campfire
             hp<75 && (100*heal/run.MaxHp + safeLine-hp)>smithValue);
         if (preferRest)
             return new(CampAction.Rest,heal,count,picks,hp<=33 ? "生命偏低" :
-                count==0 ? "无可用升级" : "留足生命",threat);
-        if (count>0) return new(CampAction.Smith,heal,count,picks,picks[0].Reason,threat);
-        return new(CampAction.None,0,0,[],"暂无建议",threat);
+                count==0 ? "无可用升级" : "留足生命",threat,extras);
+        if (count>0) return new(CampAction.Smith,heal,count,picks,picks[0].Reason,threat,extras);
+        return new(CampAction.None,0,0,[],"暂无建议",threat,extras);
     }
 }

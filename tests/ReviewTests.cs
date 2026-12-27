@@ -10,16 +10,44 @@ public class ReviewTests
     }
     [Fact] public void UnfinishedNotCounted()
     {
-        var rows=Journal.Rates([Run("1",true),Run("2",false),Run("3",null),Run("4",false) with {Build="Other"}]);
-        Assert.Equal(new WinRate("Silent","Poison",2,1,1),rows[0]);
+        var rows=Journal.Rates([Run("1",true),Run("2",false),Run("3",null),Run("4",null) with {Abandoned=true},Run("5",false) with {Build="Other"}]);
+        Assert.Equal(new WinRate("Silent","Poison",2,1,1,1),rows[0]);
         Assert.Equal(2,rows.Length);
+    }
+    [Fact] public void AbandonedNotOverwrittenByInProgress()
+    {
+        var abandoned=Run("1",null) with {Abandoned=true};
+        var next=Journal.Merge([Run("1",null)],abandoned);
+        Assert.True(Assert.Single(Journal.Merge(next,Run("1",null))).Abandoned);
+    }
+    [Fact] public void LegacyHistoryDeserializesWithoutAbandoned()
+    {
+        string legacy="""[{"Key":"1","Start":1,"Hero":"Silent","Build":"Poison","Floors":[],"Won":null,"Cause":""}]""";
+        var loaded=System.Text.Json.JsonSerializer.Deserialize<Session[]>(legacy)!;
+        Assert.False(Assert.Single(loaded).Abandoned);
     }
     [Fact] public void KeysStayUnique()
     {
         var p=new Preferences();
-        for(int i=0;i<50;i++){p.Rotate(i%4,i<25?1:-1);Assert.True(p.Valid());}
+        Assert.Equal([6,7,8,9,4],p.Keys);
+        for(int i=0;i<50;i++){p.Rotate(i%5,i<25?1:-1);Assert.True(p.Valid());}
         Assert.False(p.Record);
         p.Keys[0]=p.Keys[1];Assert.False(p.Valid());
+        var legacy=new Preferences{Keys=[6,7,8,9]};
+        Assert.True(legacy.Normalize());
+        Assert.Equal([6,7,8,9,4],legacy.Keys);
+        var colliding=new Preferences{Keys=[4,7,8,9]};
+        Assert.True(colliding.Normalize());
+        Assert.Equal([4,7,8,9,3],colliding.Keys);
+    }
+    [Fact] public void NewUiTermsLocalized()
+    {
+        foreach(var locale in new[]{"en","ja","ko","pt","fr"})
+        {
+            var text=new UiText(locale);
+            foreach(var term in new[]{"切换路线","出牌提示","放弃"})
+                Assert.NotEqual(term,text[term]);
+        }
     }
     [Fact] public void SaveClearAndReadBack()
     {

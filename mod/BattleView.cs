@@ -33,12 +33,43 @@ internal static class BattleView
     }
 
     // Evaluate a copy; the game's UI owns the original preview variables.
-    static int Preview(CardModel card,string name,Creature target)
+    static int PreviewVar(DynamicVar source,CardModel card,Creature target)
     {
-        if (!card.DynamicVars.TryGetValue(name,out var source) || source is not (DamageVar or BlockVar)) return 0;
-        var copy=source.Clone();
-        copy.UpdateCardPreview(card,CardPreviewMode.Normal,target,true);
-        return Math.Max(0,(int)copy.PreviewValue);
+        try
+        {
+            var copy=source.Clone();
+            copy.UpdateCardPreview(card,CardPreviewMode.Normal,target,true);
+            return Math.Max(0,(int)copy.PreviewValue);
+        }
+        catch { return Math.Max(0,source.IntValue); }
+    }
+
+    static int PreviewDamage(CardModel card,Creature target)
+    {
+        var calc=card.DynamicVars.Values.OfType<CalculatedDamageVar>().FirstOrDefault();
+        if (calc!=null) return PreviewVar(calc,card,target);
+        int total=0;
+        foreach (var v in card.DynamicVars.Values)
+            if (v is DamageVar or OstyDamageVar) total+=PreviewVar(v,card,target);
+        return total;
+    }
+
+    static int PreviewBlock(CardModel card,Creature self)
+    {
+        var calc=card.DynamicVars.Values.OfType<CalculatedBlockVar>().FirstOrDefault();
+        if (calc!=null) return PreviewVar(calc,card,self);
+        int total=0;
+        foreach (var v in card.DynamicVars.Values)
+            if (v is BlockVar) total+=PreviewVar(v,card,self);
+        return total;
+    }
+
+    static int CardHpCost(CardModel card,int reduction)
+    {
+        int loss=0;
+        foreach (var v in card.DynamicVars.Values)
+            if (v is HpLossVar) loss+=Math.Max(0,v.IntValue);
+        return loss>0 && reduction>0 ? Math.Max(0,loss-reduction) : loss;
     }
 
     static int? Incoming(Creature enemy, Creature self)
@@ -63,11 +94,29 @@ internal static class BattleView
         var enemies=state.Enemies.Where(e=>e.IsAlive).ToArray();
         var steel=player.Relics.FirstOrDefault(r=>r.Id.Entry=="ORICHALCUM");
         int endBlock=steel!=null && steel.DynamicVars.TryGetValue("Block",out var amount) ? amount.IntValue : 0;
+        int bonusBlock=self.Powers.Where(p=>p.Id.Entry is "PLATING_POWER" or "METALLICIZE_POWER")
+            .Sum(p=>Math.Max(0,p.Amount));
+        var rod=player.Relics.FirstOrDefault(r=>r.Id.Entry=="TUNGSTEN_ROD");
+        int hpLossReduction=rod!=null ? (rod.DynamicVars.TryGetValue("HpLossReduction",out var red)?Math.Max(0,red.IntValue):1) : 0;
+        var choker=player.Relics.FirstOrDefault(r=>r.Id.Entry=="VELVET_CHOKER");
+        int maxPlays=4;
+        if (choker!=null)
+        {
+            int limit=choker.DynamicVars.TryGetValue("Cards",out var lim)?lim.IntValue:6;
+            maxPlays=Math.Clamp(limit-choker.DisplayAmount,0,4);
+        }
         bool pen=player.Relics.Any(r=>r.Id.Entry=="PEN_NIB" && r.DisplayAmount>=6);
+        bool hasVigor=self.Powers.Any(p=>p.Id.Entry=="VIGOR_POWER" && p.Amount>0);
+        bool nunchakuNear=player.Relics.Any(r=>r.Id.Entry=="NUNCHAKU" && r.DisplayAmount>=9);
+        bool inkBottleNear=player.Relics.Any(r=>r.Id.Entry=="INK_BOTTLE" && r.DisplayAmount>=9);
+        bool letterOpenerNear=player.Relics.Any(r=>r.Id.Entry=="LETTER_OPENER" && r.DisplayAmount>=2);
+
         var foes=enemies.Select((e,i)=>new Foe(enemies.Length>1 ? $"{i+1}·{e.Name}" : e.Name,
-            e.CurrentHp,e.Block,Incoming(e,self),e.Powers.Count==0 && enemies.All(x=>x.Powers.Count==0)
-                && !pen && state.Players.Count==1 && self.Powers.Count==0,
-            e.Powers.FirstOrDefault(p=>p.Id.Entry=="POISON_POWER")?.Amount??0)).ToArray();
+            e.CurrentHp,e.Block,Incoming(e,self),
+            e.Powers.Count==0 && enemies.All(x=>x.Powers.Count==0) && !pen && !hasVigor && state.Players.Count==1 && self.Powers.Count==0,
+            e.Powers.FirstOrDefault(p=>p.Id.Entry=="POISON_POWER")?.Amount??0,
+            e.Powers.FirstOrDefault(p=>p.Id.Entry=="THORNS_POWER")?.Amount??0,
+            e.Powers.Any(p=>p.Id.Entry=="INTANGIBLE_POWER" && p.Amount>0))).ToArray();
         var allies=state.Players.Where(p=>p.NetId!=player.NetId && p.Creature.IsAlive).ToArray();
         var moves=new List<BattleMove>();
         int slot=0;
@@ -80,60 +129,89 @@ internal static class BattleView
             if (energy>resources.Energy || stars>resources.Stars || energy<0) continue;
             string id=card.Id.Entry;
             var spec=CardCatalog.All.GetValueOrDefault(id);
-            int Var(string key) => card.DynamicVars.TryGetValue(key,out var v)?Math.Max(0,v.IntValue):0;
-            bool strike=id is "STRIKE_IRONCLAD" or "STRIKE_SILENT" or "STRIKE_DEFECT" or "STRIKE_REGENT" or "STRIKE_NECROBINDER";
-            bool defend=id is "DEFEND_IRONCLAD" or "DEFEND_SILENT" or "DEFEND_DEFECT" or "DEFEND_REGENT" or "DEFEND_NECROBINDER";
+            int loss=CardHpCost(card,hpLossReduction);
+            if (loss>=self.CurrentHp || card.EnergyCost.CostsX && energy==0) continue;
+
             bool random=card.TargetType==TargetType.RandomEnemy || id is "SWORD_BOOMERANG" or "RICOCHET";
-            bool plain=id is "BURY" or "BYRD_SWOOP" or "DEFILE" or "DEVASTATE" or "GIANT_ROCK" or "REAP" or "SHIV" or "SWIFT_STRIKE" or "ULTIMATE_STRIKE";
-            bool plainBlock=id is "GOOD_INSTINCTS" or "ULTIMATE_DEFEND" or "UNTOUCHABLE";
-            bool simple=plain || plainBlock || strike || defend || id is "BLUDGEON" or "LEAP" or "SLICE" or "DEFLECT" or
-                "IRON_WAVE" or "TWIN_STRIKE" or "DAGGER_SPRAY" or "DASH" or "IMPERVIOUS" or "BACKSTAB" or "ANGER";
-            bool hit=plain || strike || id is "BLUDGEON" or "SLICE" or "IRON_WAVE" or "TWIN_STRIKE" or "DAGGER_SPRAY" or
-                "DASH" or "BACKSTAB" or "ANGER" or "BASH" or "NEUTRALIZE" or "POMMEL_STRIKE" or "THUNDERCLAP" or
-                "UPPERCUT" or "SETUP_STRIKE" or "HEMOKINESIS" or "BREAKTHROUGH" or "FEED" or "HEADBUTT" or
-                "RAMPAGE" or "FALLING_STAR" or "SHINING_STRIKE" or "COMET" or "ASTRAL_PULSE" or "CELESTIAL_MIGHT" or
-                "SEVEN_STARS" or "BEAM_CELL" or "GO_FOR_THE_EYES" or "COLD_SNAP" or "BALL_LIGHTNING" or "CLAW" or
-                "GUNK_UP" or "REFRACT" or "FTL" or "SUNDER" or "SWEEPING_BEAM" or "DAGGER_THROW" or "POISONED_STAB" or
-                "SUCKER_PUNCH" or "POUNCE" or "PREDATOR" or "CONFLAGRATION" or
-                "FLICK_FLACK" or "SKEWER" or "WHIRLWIND" or "DRAMATIC_ENTRANCE" or "FLASH_OF_STEEL" or
-                "HAND_OF_GREED" or "WROUGHT_IN_WAR" or "BANSHEES_CRY" or "BLIGHT_STRIKE";
-            bool guard=plainBlock || defend || id is "SURVIVOR" or "BACKFLIP" or "CLOAK_AND_DAGGER" or "DASH" or "DEFLECT" or
-                "LEG_SWEEP" or "BLUR" or "DODGE_AND_ROLL" or "IRON_WAVE" or "FLAME_BARRIER" or "BLOOD_WALL" or
-                "SHRUG_IT_OFF" or "ARMAMENTS" or "TRUE_GRIT" or "IMPERVIOUS" or "LEAP" or "CHARGE_BATTERY" or
-                "HOLOGRAM" or "GLACIER" or "BOOT_SEQUENCE" or "GENETIC_ALGORITHM" or "DEFY" or "GATHER_LIGHT" or
-                "CLOAK_OF_STARS" or "RALLY" or "FINESSE" or "GRAVE_WARDEN";
-            int repeats=card.EnergyCost.CostsX ? energy : spec==null ? 1 :
-                (card.IsUpgraded ? spec.Enhanced : spec.Base).Hits;
-            int loss=Var("HpLoss");
-            if (loss>=self.CurrentHp || card.EnergyCost.CostsX && (!hit || energy==0)) continue;
-            int utility=id switch
+            int baseRepeats=card.EnergyCost.CostsX ? energy :
+                spec!=null && (card.IsUpgraded ? spec.Enhanced : spec.Base).Hits>1 ? (card.IsUpgraded ? spec.Enhanced : spec.Base).Hits :
+                card.Type==CardType.Attack && card.DynamicVars.TryGetValue("Repeat",out var rep) && rep.IntValue>1 ? rep.IntValue : 1;
+            int replayMult=1+Math.Max(0,card.BaseReplayCount);
+            int repeats=Math.Max(1,baseRepeats)*replayMult;
+
+            int drawCards=0,energyGain=0,starsGain=0,forgeAmt=0,summonAmt=0,healAmt=0;
+            bool hasDebuff=false,hasBuff=false;
+            int utility=0;
+            foreach (var v in card.DynamicVars.Values)
             {
-                "BASH" or "THUNDERCLAP" or "BEAM_CELL" or "SETUP_STRIKE" or "FALLING_STAR"=>5,
-                "NEUTRALIZE" or "LEG_SWEEP" or "SUCKER_PUNCH" or "DEFY"=>4,
-                "BLADE_DANCE" or "DUALCAST" or "UNLEASH" or "BODYGUARD"=>7,
-                "ZAP" or "VENERATE"=>4,
-                _ when random=>5,
-                _ when spec?.Has("draw")==true=>3,
-                _ when card.Type==CardType.Power && spec!=null=>4,
-                _=>0
-            };
+                switch (v)
+                {
+                    case CardsVar when v.IntValue>0: drawCards+=v.IntValue; break;
+                    case EnergyVar when v.IntValue>0: energyGain+=v.IntValue; break;
+                    case StarsVar when v.IntValue>0: starsGain+=v.IntValue; break;
+                    case ForgeVar when v.IntValue>0: forgeAmt+=v.IntValue; break;
+                    case SummonVar when v.IntValue>0: summonAmt+=v.IntValue; break;
+                    case HealVar when v.IntValue>0: healAmt+=v.IntValue; break;
+                }
+                int amt=Math.Max(0,v.IntValue);
+                if (amt<=0) continue;
+                switch (v.Name)
+                {
+                    case "VulnerablePower": hasDebuff=true; utility+=6; break;
+                    case "WeakPower": hasDebuff=true; utility+=5; break;
+                    case "PoisonPower": hasDebuff=true; utility+=Math.Clamp(amt,2,10); break;
+                    case "DoomPower": hasDebuff=true; utility+=Math.Clamp(amt/2,2,10); break;
+                    case "StrengthPower": case "DexterityPower": case "FocusPower":
+                        hasBuff=true; utility+=6; break;
+                    case "IntangiblePower": case "BufferPower":
+                        hasBuff=true; utility+=10; break;
+                    case "ThornsPower": case "VigorPower":
+                        hasBuff=true; utility+=4; break;
+                }
+            }
+            if (drawCards>0) utility+=Math.Min(8,3*drawCards);
+            if (energyGain>0) utility+=Math.Min(10,5*energyGain);
+            if (starsGain>0) utility+=Math.Min(8,4*starsGain);
+            if (forgeAmt>0) utility+=5;
+            if (summonAmt>0) utility+=5;
+            if (healAmt>0 && self.CurrentHp<self.MaxHp)
+                utility+=Math.Min(12,Math.Min(healAmt,self.MaxHp-self.CurrentHp)*(self.CurrentHp*3<=self.MaxHp?2:1));
+            if (card.Type==CardType.Power && utility==0) utility+=6;
+            bool generatesCards=spec?.Provides.Contains("小刀流")==true || spec?.Provides.Contains("生成流")==true ||
+                spec?.Provides.Contains("灵魂流")==true;
+            if (spec?.Provides.Contains("充能球流")==true && utility<5) utility+=5;
+            if (generatesCards && utility<6) utility+=6;
+            if (random && utility<5) utility+=5;
+
+            bool isAttackVar=card.Type==CardType.Attack || card.DynamicVars.Values.Any(v=>v is DamageVar or CalculatedDamageVar or OstyDamageVar);
+            bool hasBlockVar=card.DynamicVars.Values.Any(v=>v is BlockVar or CalculatedBlockVar);
+            bool clean=card.Enchantment==null && card.Affliction==null;
+            bool stop=!clean || random || card.EnergyCost.CostsX || drawCards>0 || energyGain>0 || starsGain>0 ||
+                generatesCards || hasDebuff || hasBuff || inkBottleNear ||
+                ((pen || hasVigor || nunchakuNear) && card.Type==CardType.Attack) ||
+                (letterOpenerNear && card.Type==CardType.Skill) || card.BaseReplayCount>0;
             bool CanHit(Creature e)=>e.IsHittable && Hook.ShouldAllowTargeting(state,e,out _);
+
             void Add(int target=-1,Player? ally=null)
             {
                 int[] damage=new int[enemies.Length];
-                if (hit && !random)
+                if (!random && card.TargetType is TargetType.AnyEnemy or TargetType.AllEnemies && isAttackVar)
                 for(int i=0;i<enemies.Length;i++)
                     if (i==target || card.TargetType==TargetType.AllEnemies && enemies[i].IsHittable)
-                        damage[i]=Preview(card,"Damage",enemies[i])*repeats;
-                int block=guard ? Preview(card,"Block",self) : 0;
-                int aid=ally!=null && id=="RALLY" ? Preview(card,"Block",ally.Creature) : 0;
+                        damage[i]=PreviewDamage(card,enemies[i])*repeats;
+                bool selfBlock=hasBlockVar && (ally==null || card.TargetType is TargetType.Self or TargetType.None or TargetType.TargetedNoCreature or TargetType.AllAllies);
+                int block=selfBlock ? PreviewBlock(card,self) : 0;
+                int aid=ally!=null && (id=="RALLY" || hasBlockVar && card.TargetType is TargetType.AnyAlly or TargetType.AnyPlayer)
+                    ? PreviewBlock(card,ally.Creature) : 0;
                 int extra=ally!=null && id is "BELIEVE_IN_YOU" or "COORDINATE" ? 6 : 0;
+                if (card.Type is CardType.Curse or CardType.Status && block+aid+utility+extra==0 && damage.All(x=>x==0)) return;
                 if (block+aid+utility+extra==0 && damage.All(x=>x==0)) return;
-                bool clean=card.Enchantment==null && card.Affliction==null;
+                bool direct=clean && !random && card.Type==CardType.Attack && !stop && damage.Any(d=>d>0);
+                int hits=isAttackVar && (damage.Any(d=>d>0) || random) ? repeats : 0;
                 moves.Add(new(slot,card.Title,energy,stars,damage,target,block,loss,utility+extra,
-                    !simple || !clean || pen && card.Type==CardType.Attack,random,clean && (plain || strike || id is "BLUDGEON" or "SLICE"),
-                    ally==null ? "" : $"P{state.Players.ToList().IndexOf(ally)+1}·{ally.Character.Title.GetFormattedText()}",aid,ally?.Creature.CurrentHp??0,
-                    ally?.Creature.MaxHp??0,true,card.EnergyCost.CostsX));
+                    stop,random,direct,
+                    ally==null ? "" : $"P{state.Players.ToList().IndexOf(ally)+1}·{ally.Character.Title.GetFormattedText()}",
+                    aid,ally?.Creature.CurrentHp??0,ally?.Creature.MaxHp??0,true,card.EnergyCost.CostsX,hits));
             }
             switch(card.TargetType)
             {
@@ -159,15 +237,27 @@ internal static class BattleView
                     Add(); break;
             }
         }
-        string potion="";
-        if (player.CanUseOrRemovePotions && foes.Sum(f=>f.Incoming??0)>self.Block)
+        var potions=new List<CombatPotion>();
+        string legacyPotion="";
+        if (player.CanUseOrRemovePotions)
         {
-            var block=player.Potions.FirstOrDefault(p=>p!=null && !p.IsQueued && p.Id.Entry=="BLOCK_POTION");
-            if (block!=null) potion=block.Title.GetFormattedText();
+            foreach (var p in player.Potions)
+            {
+                if (p==null || p.IsQueued || !p.PassesCustomUsabilityCheck) continue;
+                int val=p.DynamicVars.TryGetValue("Damage",out var dmg)?Math.Max(0,dmg.IntValue):
+                    p.DynamicVars.TryGetValue("Block",out var blk)?Math.Max(0,blk.IntValue):0;
+                string title=p.Title.GetFormattedText();
+                potions.Add(new(p.Id.Entry,title,val));
+                if (legacyPotion=="" && p.Id.Entry=="BLOCK_POTION") legacyPotion=title;
+            }
         }
         string effects=string.Join(" · ",self.Powers.Concat(enemies.SelectMany(e=>e.Powers))
-            .Where(p=>p.Id.Entry is "STRENGTH_POWER" or "DEXTERITY_POWER" or "WEAK_POWER" or "VULNERABLE_POWER" or "POISON_POWER")
-            .Take(5).Select(p=>$"{p.Owner.Name} {p.Title.GetFormattedText()} {p.Amount}"));
-        return new(self.CurrentHp,self.Block,resources.Energy,resources.Stars,foes,moves.ToArray(),Potion:potion,Effects:effects,EndBlock:endBlock,Team:allies.Length>0);
+            .Where(p=>p.Id.Entry is "STRENGTH_POWER" or "DEXTERITY_POWER" or "WEAK_POWER" or "VULNERABLE_POWER"
+                or "FRAIL_POWER" or "POISON_POWER" or "DOOM_POWER" or "THORNS_POWER" or "INTANGIBLE_POWER"
+                or "BUFFER_POWER" or "VIGOR_POWER" or "FOCUS_POWER")
+            .Take(6).Select(p=>$"{p.Owner.Name} {p.Title.GetFormattedText()} {p.Amount}"));
+        return new(self.CurrentHp,self.Block,resources.Energy,resources.Stars,foes,moves.ToArray(),
+            Potion:legacyPotion,Effects:effects,EndBlock:endBlock,Team:allies.Length>0,
+            BonusBlock:bonusBlock,MaxPlays:maxPlays,HpLossReduction:hpLossReduction,Potions:potions.ToArray());
     }
 }

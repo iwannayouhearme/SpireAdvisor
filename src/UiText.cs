@@ -26,6 +26,9 @@ public sealed class UiText
 设置|Settings|設定|설정|Configurações|Réglages
 复盘|Run review|振り返り|기록 보기|Histórico|Bilan
 地图提示|Map hints|マップ案内|지도 안내|Dicas do mapa|Conseils de carte
+切换路线|Switch route|ルート切替|경로 전환|Alternar rota|Changer d’itinéraire
+出牌提示|Combat hints|戦闘ヒント|전투 힌트|Dicas de combate|Conseils de combat
+放弃|Abandoned|放棄|포기|Abandonadas|Abandons
 拿牌提示|Card picks|カード選択|카드 선택|Escolha de cartas|Choix de cartes
 事件与遗物|Events and relics|イベントとレリック|이벤트 및 유물|Eventos e relíquias|Événements et reliques
 队友血量|Ally HP|味方のHP|아군 체력|PV dos aliados|PV des alliés
@@ -120,6 +123,12 @@ public sealed class UiText
 自动|Auto|自動|자동|Auto|Auto
 详情|Details|詳細|상세|Detalhes|Détails
 隐藏|Hide|非表示|숨기기|Ocultar|Masquer
+跳过|Skip|スキップ|건너뛰기|Pular|Passer
+减伤|Damage reduction|被ダメ軽減|피해 감소|Redução de dano|Réduction des dégâts
+商店回血|Shop heal|商店回復|상점 회복|Cura na loja|Soin en boutique
+事件回血|Event heal|イベント回復|이벤트 회복|Cura em eventos|Soin en événement
+其他可选|Other options|その他の選択肢|기타 선택지|Outras opções|Autres options
+商店失效|Breaks on shop spend|商店消費で無効|상점 소비 시 무효|Quebra ao gastar na loja|Perdu en boutique
 张|cards|枚|장|cartas|cartes
 金|gold|ゴールド|골드|ouro|or
 生命|HP|HP|체력|PV|PV

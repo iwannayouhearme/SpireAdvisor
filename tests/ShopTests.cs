@@ -131,4 +131,14 @@ public sealed class ShopTests
         foreach(var term in new[]{"预算","建议购买","暂无可购项","金币不足","建议存钱","合计","余额","药水储备","后续折扣","精简牌组","持续收益"})
             Assert.NotEqual(term,new UiText(lang)[term]);
     }
+
+    [Fact]
+    public void ExpandedShopPotionsAndRelics()
+    {
+        var forge=Local(50) with {Deck=[new("f","PARRY")]};
+        Assert.Equal("卡牌联动",Assert.Single(Plan(forge,Heal with {Model="KINGS_COURAGE"}).Items).Reason);
+        Assert.Equal("减伤",Assert.Single(Plan(Local(200),Relic("TUNGSTEN_ROD",120,"Rare")).Items).Reason);
+        Assert.Empty(Plan(Local(200),Relic("MAW_BANK",100,"Common")).Items);
+        Assert.Empty(Plan(Local(200) with {Relics=["SOZU"]},Relic("PHIAL_HOLSTER",100,"Uncommon")).Items);
+    }
 }

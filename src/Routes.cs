@@ -50,6 +50,9 @@ public static class Routes
                 risk += (elite ? 10 : 3) + weakness * 2 + Math.Max(0, 35 - hp);
                 gain += elite ? 29 : 5 + missing;
                 break;
+            case "宝箱": gain += 18; break;
+            case "先古之民": gain += 16; break;
+            case "未知": gain += 6; risk += 2; break;
         }
         return new(hp, gold, upgrades, gain, risk, shops);
     }

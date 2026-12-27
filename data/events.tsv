@@ -1,4 +1,5 @@
 Key	Effects
+ABYSSAL_BATHS.pages.ALL.options.EXIT_BATHS	Leave
 ABYSSAL_BATHS.pages.ALL.options.LINGER	Max:MaxHp Loss:Damage
 ABYSSAL_BATHS.pages.INITIAL.options.ABSTAIN	Heal:Heal
 ABYSSAL_BATHS.pages.INITIAL.options.IMMERSE	Max:MaxHp Loss:Damage
@@ -12,6 +13,12 @@ BATTLEWORN_DUMMY.pages.INITIAL.options.SETTING_3	Fight Relic:1 Random
 BRAIN_LEECH.pages.INITIAL.options.RIP	Loss:RipHpLoss Unknown
 BRAIN_LEECH.pages.INITIAL.options.SHARE_KNOWLEDGE	Random Unknown
 BYRDONIS_NEST.pages.INITIAL.options.EAT	Max:MaxHp
+COLORFUL_PHILOSOPHERS.pages.INITIAL.options.DEFECT	Random Unknown
+COLORFUL_PHILOSOPHERS.pages.INITIAL.options.EQUALITY	Relic:1
+COLORFUL_PHILOSOPHERS.pages.INITIAL.options.IRONCLAD	Random Unknown
+COLORFUL_PHILOSOPHERS.pages.INITIAL.options.NECROBINDER	Random Unknown
+COLORFUL_PHILOSOPHERS.pages.INITIAL.options.REGENT	Random Unknown
+COLORFUL_PHILOSOPHERS.pages.INITIAL.options.SILENT	Random Unknown
 COLOSSAL_FLOWER.pages.INITIAL.options.EXTRACT_CURRENT_PRIZE_1	Gold:Prize1
 COLOSSAL_FLOWER.pages.INITIAL.options.REACH_DEEPER_1	Loss:5 Unknown
 COLOSSAL_FLOWER.pages.REACH_DEEPER_1.options.EXTRACT_CURRENT_PRIZE_2	Gold:Prize2
@@ -22,6 +29,7 @@ CRYSTAL_SPHERE.pages.INITIAL.options.PAYMENT_PLAN	Curse:1 Unknown
 CRYSTAL_SPHERE.pages.INITIAL.options.UNCOVER_FUTURE	Pay:UncoverFutureCost Unknown
 DENSE_VEGETATION.pages.INITIAL.options.REST	Heal:Heal Fight
 DENSE_VEGETATION.pages.INITIAL.options.TRUDGE_ON	Gold:Gold Loss:HpLoss
+DENSE_VEGETATION.pages.REST.options.FIGHT	Fight
 DOLL_ROOM.pages.INITIAL.options.EXAMINE	Loss:ExamineHpLoss Relic:1 Random
 DOLL_ROOM.pages.INITIAL.options.RANDOM	Relic:1 Random
 DOLL_ROOM.pages.INITIAL.options.TAKE_SOME_TIME	Loss:TakeTimeHpLoss Relic:1 Random
@@ -38,11 +46,14 @@ ENDLESS_CONVEYOR.pages.ALL.options.JELLY_LIVER	Pay:Gold Transform:1
 ENDLESS_CONVEYOR.pages.ALL.options.SEAPUNK_SALAD	Pay:Gold Unknown
 ENDLESS_CONVEYOR.pages.ALL.options.SPICY_SNAPPY	Pay:Gold Upgrade:1 Random
 ENDLESS_CONVEYOR.pages.ALL.options.SUSPICIOUS_CONDIMENT	Pay:Gold Potion:1 Random
+ENDLESS_CONVEYOR.pages.GRAB_SOMETHING_OFF_THE_BELT.options.LEAVE	Leave
 ENDLESS_CONVEYOR.pages.INITIAL.options.OBSERVE_CHEF	Upgrade:1 Random
 FIELD_OF_MAN_SIZED_HOLES.pages.INITIAL.options.ENTER_YOUR_HOLE	Enchant:1
 FIELD_OF_MAN_SIZED_HOLES.pages.INITIAL.options.RESIST	Remove:Cards Curse:1
 GRAVE_OF_THE_FORGOTTEN.pages.INITIAL.options.ACCEPT	Relic:1
 GRAVE_OF_THE_FORGOTTEN.pages.INITIAL.options.CONFRONT	Curse:1 Enchant:1
+HUNGRY_FOR_MUSHROOMS.pages.INITIAL.options.BIG_MUSHROOM	Relic:1
+HUNGRY_FOR_MUSHROOMS.pages.INITIAL.options.FRAGRANT_MUSHROOM	Relic:1
 INFESTED_AUTOMATON.pages.INITIAL.options.STUDY	Random Unknown
 INFESTED_AUTOMATON.pages.INITIAL.options.TOUCH_CORE	Random Unknown
 JUNGLE_MAZE_ADVENTURE.pages.INITIAL.options.JOIN_FORCES	Gold:JoinForcesGold
@@ -53,7 +64,9 @@ LUMINOUS_CHOIR.pages.INITIAL.options.OFFER_TRIBUTE	Pay:Gold Relic:1 Random
 LUMINOUS_CHOIR.pages.INITIAL.options.REACH_INTO_THE_FLESH	Remove:2 Unknown
 MORPHIC_GROVE.pages.INITIAL.options.GROUP	AllGold Transform:2
 MORPHIC_GROVE.pages.INITIAL.options.LONER	Max:MaxHp
+POTION_COURIER.pages.INITIAL.options.GRAB_POTIONS	Potion:FoulPotions
 POTION_COURIER.pages.INITIAL.options.RANSACK	Potion:1 Random
+PUNCH_OFF.pages.I_CAN_TAKE_THEM.options.FIGHT	Fight
 PUNCH_OFF.pages.INITIAL.options.I_CAN_TAKE_THEM	Fight Unknown
 PUNCH_OFF.pages.INITIAL.options.NAB	Wound Relic:1 Random
 RANWID_THE_ELDER.pages.INITIAL.options.GOLD	Pay:Gold Relic:1 Random
@@ -68,8 +81,10 @@ ROOM_FULL_OF_CHEESE.pages.INITIAL.options.GORGE	Random Unknown
 ROOM_FULL_OF_CHEESE.pages.INITIAL.options.SEARCH	Loss:Damage Relic:1
 ROUND_TEA_PARTY.pages.INITIAL.options.ENJOY_TEA	FullHeal Relic:1
 ROUND_TEA_PARTY.pages.INITIAL.options.PICK_FIGHT	Loss:Damage Relic:1 Random
+ROUND_TEA_PARTY.pages.PICK_FIGHT.options.CONTINUE_FIGHT	Fight
 SAPPHIRE_SEED.pages.INITIAL.options.EAT	Heal:Heal Upgrade:1
 SAPPHIRE_SEED.pages.INITIAL.options.PLANT	Enchant:1
+SELF_HELP_BOOK.pages.INITIAL.options.NO_OPTIONS	Leave
 SELF_HELP_BOOK.pages.INITIAL.options.READ_ENTIRE_BOOK	Enchant:1
 SELF_HELP_BOOK.pages.INITIAL.options.READ_PASSAGE	Enchant:1
 SELF_HELP_BOOK.pages.INITIAL.options.READ_THE_BACK	Enchant:1
@@ -82,7 +97,9 @@ SLIPPERY_BRIDGE.pages.HOLD_ON_5.options.HOLD_ON_6	Loss:HpLoss Random Unknown
 SLIPPERY_BRIDGE.pages.HOLD_ON_6.options.HOLD_ON_LOOP	Loss:HpLoss Random Unknown
 SLIPPERY_BRIDGE.pages.HOLD_ON_LOOP.options.HOLD_ON_LOOP	Loss:HpLoss Random Unknown
 SLIPPERY_BRIDGE.pages.INITIAL.options.HOLD_ON_0	Loss:HpLoss Random Unknown
+SLIPPERY_BRIDGE.pages.INITIAL.options.OVERCOME	Remove:1 Random
 SPIRALING_WHIRLPOOL.pages.INITIAL.options.DRINK	Heal:Heal
+SPIRALING_WHIRLPOOL.pages.INITIAL.options.OBSERVE	Enchant:1
 SPIRALING_WHIRLPOOL.pages.INITIAL.options.REACH_IN	Curse:1 Relic:1 Random
 SPIRIT_GRAFTER.pages.INITIAL.options.LET_IT_IN	Heal:LetItInHealAmount Unknown
 SPIRIT_GRAFTER.pages.INITIAL.options.REJECTION	Loss:RejectionHpLoss Upgrade:1
@@ -106,6 +123,7 @@ TEA_MASTER.pages.INITIAL.options.EMBER_TEA	Pay:EmberTeaCost Unknown
 THE_FUTURE_OF_POTIONS.pages.INITIAL.options.POTION	LosePotion Unknown
 THE_LANTERN_KEY.pages.INITIAL.options.KEEP_THE_KEY	Fight Unknown
 THE_LANTERN_KEY.pages.INITIAL.options.RETURN_THE_KEY	Gold:Gold
+THE_LANTERN_KEY.pages.KEEP_THE_KEY.options.FIGHT	Fight
 THE_LEGENDS_WERE_TRUE.pages.INITIAL.options.NAB_THE_MAP	Relic:1
 THE_LEGENDS_WERE_TRUE.pages.INITIAL.options.SLOWLY_FIND_AN_EXIT	Loss:Damage Potion:1 Random
 THIS_OR_THAT.pages.INITIAL.options.ORNATE	Curse:1 Relic:1 Random
@@ -120,6 +138,7 @@ TRIAL.pages.NOBLE.options.GUILTY	Heal:10
 TRIAL.pages.NOBLE.options.INNOCENT	Curse:1 Gold:300
 TRIAL.pages.NONDESCRIPT.options.GUILTY	Curse:1 Unknown
 TRIAL.pages.NONDESCRIPT.options.INNOCENT	Curse:1 Transform:2
+TRIAL.pages.REJECT.options.DOUBLE_DOWN	Fight
 UNREST_SITE.pages.INITIAL.options.KILL	MaxLoss:MaxHpLoss Relic:1 Random
 UNREST_SITE.pages.INITIAL.options.REST	FullHeal Curse:1
 WAR_HISTORIAN_REPY.pages.INITIAL.options.UNLOCK_CAGE	LoseRelic Relic:1
@@ -135,7 +154,9 @@ WELLSPRING.pages.INITIAL.options.BATHE	Remove:1 Curse:BatheCurses
 WELLSPRING.pages.INITIAL.options.BOTTLE	Potion:1 Random
 WHISPERING_HOLLOW.pages.INITIAL.options.GOLD	Pay:Gold Potion:2 Random
 WHISPERING_HOLLOW.pages.INITIAL.options.HUG	Loss:HpLoss Transform:1
+WOOD_CARVINGS.pages.INITIAL.options.BIRD	Transform:1
 WOOD_CARVINGS.pages.INITIAL.options.SNAKE	Enchant:1
+WOOD_CARVINGS.pages.INITIAL.options.TORUS	Transform:1
 ZEN_WEAVER.pages.INITIAL.options.ARACHNID_ACUPUNCTURE	Pay:ArachnidAcupunctureCost Remove:2
 ZEN_WEAVER.pages.INITIAL.options.BREATHING_TECHNIQUES	Pay:BreathingTechniquesCost Unknown
 ZEN_WEAVER.pages.INITIAL.options.EMOTIONAL_AWARENESS	Pay:EmotionalAwarenessCost Remove:1

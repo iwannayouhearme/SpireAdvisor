@@ -45,7 +45,10 @@ public static class Shop
                 case ShopKind.Potion:
                     if (freeSlots<=0) return null;
                     bool rescue = o.Model is "BLOOD_POTION" or "REGEN_POTION" or "FAIRY_IN_A_BOTTLE"
-                        or "GHOST_IN_A_JAR" or "BLOCK_POTION" or "WEAK_POTION";
+                        or "GHOST_IN_A_JAR" or "BLOCK_POTION" or "WEAK_POTION"
+                        or "LUCKY_TONIC" or "SHIP_IN_A_BOTTLE" or "HEART_OF_IRON" or "BEETLE_JUICE"
+                        or "SHACKLING_POTION" or "POTION_OF_BINDING" or "FORTIFIER" or "AMBERGRIS"
+                        or "SPEED_POTION" or "DEXTERITY_POTION";
                     bool danger = run.MaxHp>0 && run.Hp*3<=run.MaxHp;
                     int pressure = Math.Max(readiness.Elite,readiness.Boss);
                     int urgency = danger && rescue ? 16 : danger ? 5 : 0;
@@ -53,23 +56,40 @@ public static class Shop
                     {
                         "CUNNING_POTION"=>"小刀流", "STAR_POTION"=>"星星流",
                         "POISON_POTION"=>"毒流", "POTION_OF_DOOM"=>"灾厄流",
-                        "FOCUS_POTION" or "POTION_OF_CAPACITY"=>"充能球流", _=>null
+                        "FOCUS_POTION" or "POTION_OF_CAPACITY"=>"充能球流",
+                        "KINGS_COURAGE"=>"锻造流", "BONE_BREW"=>"召唤流",
+                        "POT_OF_GHOULS"=>"灵魂流", "ESSENCE_OF_DARKNESS"=>"黑暗流",
+                        "SOLDIERS_STEW"=>"打击流",
+                        "COSMIC_CONCOCTION" or "COLORLESS_POTION"=>"无色流",
+                        "STRENGTH_POTION" or "FLEX_POTION" or "FYSH_OIL"=>"力量流", _=>null
                     };
                     bool synergy = resource!=null && deck.Any(x=>x.Spec.Payoffs.Contains(resource) ||
-                        resource=="充能球流" && x.Spec.Supports(resource));
+                        resource=="充能球流" && x.Spec.Supports(resource) ||
+                        resource=="打击流" && x.Spec.IsStrike ||
+                        resource=="无色流" && x.Spec.Pool=="Colorless");
                     bool area = o.Model=="EXPLOSIVE_AMPOULE" && readiness.Area<100;
-                    bool attack = o.Model=="FIRE_POTION" && readiness.Damage<100;
-                    int bonus = o.Model=="FRUIT_JUICE" ? 10 : synergy || area || attack ? 5 : 0;
+                    bool attack = o.Model is "FIRE_POTION" or "POTION_SHAPED_ROCK" or "VULNERABLE_POTION"
+                        or "GIGANTIFICATION_POTION" or "STRENGTH_POTION" or "FLEX_POTION" && readiness.Damage<100;
+                    bool tempo = pressure>0 && o.Model is "ENERGY_POTION" or "CURE_ALL" or "SWIFT_POTION"
+                        or "DUPLICATOR" or "LIQUID_MEMORIES" or "BLESSING_OF_THE_FORGE"
+                        or "ATTACK_POTION" or "SKILL_POTION" or "POWER_POTION" or "LIQUID_BRONZE";
+                    int bonus = o.Model=="FRUIT_JUICE" ? 10 : synergy || area || attack ? 5 : tempo ? 4 : 0;
                     return new(o,3+urgency+pressure*5+bonus,
                         danger && rescue ? "低血防御" : o.Model=="FRUIT_JUICE" ? "持续收益" :
                         area ? "群体输出" : attack ? "补足输出" : synergy ? "卡牌联动" :
                         pressure>0 ? (readiness.Boss>=readiness.Elite?"临近首领":"临近精英") : "药水储备");
                 case ShopKind.Relic:
                     if (run.Relics.Contains(o.Model)) return null;
+                    if (o.Model=="OLD_COIN" && run.Relics.Contains("ECTOPLASM")) return new(o,-20,"无法获金");
+                    if (o.Model is "POTION_BELT" or "PHIAL_HOLSTER" && run.Relics.Contains("SOZU")) return new(o,-20,"禁用药水");
+                    if (o.Model=="MAW_BANK") return new(o,2,"商店失效");
                     int matches = deck.Count(x=>CardCatalog.SupportsOwned(o.Model,x.Spec,x.Card,run));
                     int value = RelicValue.Base(o.Rarity);
                     if (o.Model=="MEMBERSHIP_CARD" && run.Act==1) return new(o,28,"后续折扣");
                     if (o.Model=="BLOOD_VIAL" && run.Hp*2<run.MaxHp) return new(o,25,"低血防御");
+                    if (o.Model=="TUNGSTEN_ROD") return new(o,value+14,"减伤");
+                    if (o.Model is "LIZARD_TAIL" or "LEES_WAFFLE" && run.Hp*2<run.MaxHp) return new(o,value+14,"低血防御");
+                    if (o.Model=="MEAL_TICKET" && run.Hp*2<run.MaxHp) return new(o,value+10,"商店回血");
                     return new(o,value+Math.Min(18,6*matches),matches>0?"遗物联动":"持续收益");
                 default: return null;
             }

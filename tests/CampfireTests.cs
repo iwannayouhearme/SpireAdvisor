@@ -99,4 +99,11 @@ public class CampfireTests
                 Assert.NotEqual(label,ui[label]);
         }
     }
+
+    [Fact]
+    public void PreservesExtraCampfireOptions()
+    {
+        var plan=Plan(Local(),Both with {Extras=["挖掘","举重"]});
+        Assert.Equal(["挖掘","举重"],plan.Extras!);
+    }
 }
